@@ -1,0 +1,78 @@
+/* Extreme Weather Lab — visual layer: hazard colours, rings, heat-strips, charts, pressure field. */
+.ml-workspace{--accent:#4f6bed;--good:#2fa36b}
+.ml-workspace[data-tab=tornado]{--accent:#e5484d}.ml-workspace[data-tab=hail]{--accent:#8b5cf6}.ml-workspace[data-tab=flood]{--accent:#2f80ed}
+.ml-workspace[data-tab=fire]{--accent:#f08a24}.ml-workspace[data-tab=lightning]{--accent:#e0a800}.ml-workspace[data-tab=dust]{--accent:#c28b4a}
+.ml-workspace[data-tab=cyclone]{--accent:#14a39a}.ml-workspace[data-tab=radar]{--accent:#2f80ed}.ml-workspace[data-tab=heat]{--accent:#f08a24}.ml-workspace[data-tab=winter]{--accent:#4aa3df}.ml-workspace[data-tab=severe]{--accent:#8b5cf6}
+/* command bar */
+.ml-command{background:linear-gradient(135deg,var(--panel),var(--soft));box-shadow:var(--shadow)}
+.ml-command-group{border-left:0;padding-left:0}
+.ml-command-group>span{display:flex;align-items:center;gap:7px}.ml-command-group>span::before{content:"";width:14px;height:2px;background:var(--accent);border-radius:2px}
+.ml-command-group button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 12px;transition:transform .15s,background .15s,border-color .15s}
+.ml-command-group button:hover{transform:translateY(-1px);border-color:var(--accent);background:var(--panel)}
+.ml-command-group button[aria-current=page]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 18px -6px var(--accent)}
+.ml-heading h2{background:linear-gradient(90deg,var(--ink),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+/* hero */
+.xl-hero{--c:var(--accent);position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px 22px;align-items:center;padding:24px 26px;border:1px solid var(--line);border-radius:14px;background:radial-gradient(120% 160% at 0 0,color-mix(in srgb,var(--c) 17%,transparent),transparent 62%),var(--panel)}
+.xl-hero::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.xl-hero-copy p{margin:0 0 7px;font-size:10px;font-weight:800;letter-spacing:.11em;color:var(--c)}
+.xl-hero-copy h3{margin:0 0 7px;font-size:clamp(20px,2.6vw,30px);letter-spacing:-.04em;line-height:1.15}
+.xl-hero-copy span{font-size:12px;color:var(--sub)}
+.xl-hero-strip{grid-column:1/-1;margin-top:6px}
+.xl-ring{width:84px;height:84px}.xl-ring circle{fill:none;stroke-width:7;stroke-linecap:round}.xl-ring .bg{stroke:var(--line)}
+.xl-ring text{font-size:15px;font-weight:760;fill:var(--ink);letter-spacing:-.03em}
+.xl-hero .xl-ring text{font-size:14px}
+/* heat strips */
+.xl-strip{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;height:22px}
+.xl-strip i{background:var(--soft);border-radius:3px;transition:transform .12s}
+.xl-strip i.on{background:var(--c);box-shadow:0 0 10px -2px var(--c)}
+.xl-strip i.na{background:repeating-linear-gradient(45deg,var(--soft),var(--soft) 3px,var(--line) 3px,var(--line) 6px);opacity:.7}
+.xl-strip i:hover{transform:scaleY(1.35)}
+.xl-days{position:relative;height:16px;margin-top:5px}.xl-days span{position:absolute;font-size:10px;color:var(--muted);white-space:nowrap}
+/* hazard cards */
+.xl-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.xl-card{--c:var(--accent);display:flex;flex-direction:column;gap:11px;text-align:left;padding:16px;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--ink);position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s,border-color .15s}
+.xl-card::after{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--c);opacity:.35}
+.xl-card.hot::after{opacity:1}.xl-card.hot{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 11%,var(--panel)),var(--panel) 70%)}
+.xl-card:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 14px 30px -14px var(--c)}
+.xl-card header{display:flex;align-items:center;gap:9px}.xl-card header b{font-size:13px;flex:1}.xl-card header em{font-style:normal;color:var(--muted)}
+.xl-ico{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--c) 16%,transparent);font-size:16px}
+.xl-card-main{display:flex;align-items:center;justify-content:space-between}
+.xl-card-main strong{font-size:38px;letter-spacing:-.06em;line-height:1;color:var(--c)}.xl-card-main small{font-size:12px;color:var(--sub);letter-spacing:0;font-weight:500;margin-left:2px}
+.xl-card .xl-ring{width:58px;height:58px}.xl-card .xl-ring text{font-size:14px}.xl-card .xl-strip{height:14px}
+.xl-card>small{font-size:11px;color:var(--sub)}
+/* timeline */
+.xl-timeline{display:grid;gap:9px}.xl-tl-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+.xl-tl-row>span{font-size:12px;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xl-tl-row.axis .xl-days{margin:0}
+/* charts */
+.xl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.xl-chart{margin:0;min-width:0}
+.xl-chart-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;min-height:30px}
+.xl-unit{font-size:10px;font-weight:760;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.xl-chart output{font-size:12px;font-weight:650;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.xl-chart svg{width:100%;height:auto;display:block;touch-action:pan-y;overflow:visible}
+.xl-chart .g{stroke:var(--line);stroke-width:1}.xl-chart .g.v{stroke-dasharray:2 5;opacity:.7}
+.xl-chart .ax{font-size:11px;fill:var(--muted)}.xl-chart .thr{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:6 5;opacity:.55}.xl-chart .thr-t{font-size:10px;font-weight:700;fill:var(--sub)}
+.xl-chart .pk{font-size:12px;font-weight:800;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.xl-chart .cur{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;opacity:.6}
+.xl-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11px;color:var(--sub);margin-top:8px}.xl-legend span{display:inline-flex;align-items:center;gap:6px}
+.xl-legend i{width:16px;height:4px;border-radius:2px;display:inline-block}.xl-legend i.band{height:10px;opacity:.25}
+/* metrics */
+.ml-content .mo-metrics{gap:12px}
+.ml-content .mo-metric{border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:12px;background:var(--panel);padding:16px}
+.ml-content .mo-metric strong{font-size:clamp(22px,2.6vw,32px);letter-spacing:-.05em}
+.ml-content .mo-panel{box-shadow:var(--shadow)}
+/* pressure field */
+.xl-pgrid-wrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:22px;align-items:center}
+.xl-pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;aspect-ratio:1}
+.xl-cell{position:relative;display:grid;place-items:center;border-radius:10px;color:#fff;transition:background .35s}
+.xl-cell b{font-size:clamp(11px,1.8vw,16px);font-weight:760;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.xl-cell.min{outline:3px solid #fff;outline-offset:-3px;box-shadow:0 0 0 2px var(--ink)}
+.xl-cell i{position:absolute;top:4px;left:6px;font-style:normal;font-size:10px;font-weight:900;background:#fff;color:#111;border-radius:4px;padding:1px 4px}
+.xl-cell u{position:absolute;bottom:3px;font-size:9px;text-decoration:none;font-weight:800;letter-spacing:.06em;opacity:.9}
+.xl-cell.home{box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+.xl-pgrid-wrap aside output{display:block;font-size:14px;font-weight:650;line-height:1.5;margin-bottom:14px}
+.xl-pscale{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--sub)}.xl-pscale i{flex:1;height:8px;border-radius:5px;background:linear-gradient(90deg,hsl(268 62% 38%),hsl(150 62% 45%),hsl(40 62% 52%))}
+.xl-slider{width:100%;margin:16px 0 6px;accent-color:var(--accent)}
+@media(max-width:900px){.xl-grid{grid-template-columns:1fr}.xl-pgrid-wrap{grid-template-columns:1fr}}
+@media(max-width:680px){.xl-hero{grid-template-columns:minmax(0,1fr) 64px;padding:18px}.xl-hero .xl-ring{width:64px;height:64px}.xl-tl-row{grid-template-columns:96px minmax(0,1fr);gap:8px}.xl-tl-row>span{font-size:11px}.xl-cards{grid-template-columns:1fr 1fr}.xl-card{padding:12px}.xl-card-main strong{font-size:30px}}
+@media(prefers-reduced-motion:reduce){.xl-card,.xl-strip i,.xl-cell,.ml-command-group button{transition:none}.xl-card:hover{transform:none}}
