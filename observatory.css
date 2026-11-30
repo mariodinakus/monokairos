@@ -135,3 +135,71 @@
 .ml-prob-bar i{display:block;height:100%;background:var(--ink);border-radius:2px}
 [data-ml-daily]:empty{display:none}
 @media(max-width:680px){.ml-prob{padding:12px}.ml-prob-table strong{font-size:18px}}
+
+/* Editorial workspace, full content width instead of nested sidebar. */
+.ml-workspace{display:flex;flex-direction:column;gap:20px;align-items:stretch}
+.ml-command{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:20px 22px;display:grid;gap:18px}
+.ml-brand{display:flex;align-items:center;gap:12px}
+.ml-mark{width:38px;height:38px;background:var(--ink);color:var(--inv);border-radius:8px;display:grid;place-items:center;font-size:23px;font-weight:850;letter-spacing:-.08em}
+.ml-brand strong{display:block;font-size:13px;font-weight:800;letter-spacing:.08em}
+.ml-brand small{display:block;font-size:11px;color:var(--sub);margin-top:4px}
+.ml-command-groups{display:grid;grid-template-columns:1fr 1.65fr 1.25fr;gap:17px}
+.ml-command-group{min-width:0;border-left:1px solid var(--line);padding-left:12px}
+.ml-command-group>span{display:block;font-size:10px;font-weight:750;color:var(--sub);text-transform:uppercase;letter-spacing:.08em;margin:0 0 7px}
+.ml-command-group>div{display:flex;gap:4px;flex-wrap:wrap}
+.ml-command-group button{background:transparent;color:var(--sub);border:1px solid transparent;border-radius:5px;font:inherit;font-size:11px;font-weight:620;padding:7px 8px;line-height:1.35;text-align:left;white-space:nowrap}
+.ml-command-group button:hover{background:var(--soft);color:var(--ink)}
+.ml-command-group button[aria-current=page]{background:var(--ink);color:var(--inv)}
+.ml-content{display:grid;gap:18px}
+.ml-heading{border:0;padding:0 2px 6px}
+.ml-heading h2{font-size:clamp(29px,4vw,47px);letter-spacing:-.055em;font-weight:720}
+.ml-heading p:first-child{font-size:10px;letter-spacing:.1em}
+.ml-content .mo-panel{padding:21px;border-radius:10px}
+.ml-content .mo-panel-head h2{font-size:17px}
+.ml-content .mo-board{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+.ml-risk-desk{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:20px;min-width:0}
+.ml-risk-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ml-risk-header p,.ml-climate-hero p,.ml-climate-cta p{color:var(--sub);font-size:10px;font-weight:700;letter-spacing:.09em;margin:0 0 5px}
+.ml-risk-header h3{margin:0;font-size:23px;letter-spacing:-.04em}
+.ml-risk-header>span{font-size:11px;color:var(--sub)}
+.ml-day-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:17px 0}
+.ml-day-strip button{display:flex;flex-direction:column;gap:5px;align-items:flex-start;text-align:left;background:var(--soft);border:1px solid transparent;border-radius:7px;color:var(--ink);padding:11px;min-width:0;font:inherit}
+.ml-day-strip button[aria-pressed=true]{background:var(--ink);color:var(--inv)}
+.ml-day-strip button>span{font-size:12px;font-weight:650;overflow-wrap:anywhere}
+.ml-day-strip button>small{font-size:10px;opacity:.72}
+.ml-day-strip button>strong{font-size:clamp(14px,2vw,25px);letter-spacing:-.04em}
+.ml-risk-selection{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 8px;font-size:13px;font-weight:680}
+.ml-risk-selection small{font-size:11px;color:var(--sub);font-weight:500}
+.ml-risk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.ml-risk-tile{padding:14px;min-width:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:7px}
+.ml-risk-tile small{font-size:10px;color:var(--sub)}
+.ml-risk-tile h4{font-size:13px;line-height:1.3;margin:3px 0;font-weight:650}
+.ml-risk-tile>strong{font-size:clamp(25px,3vw,39px);line-height:1.1;letter-spacing:-.05em}
+.ml-risk-tile>span{font-size:10px;color:var(--sub)}
+.ml-risk-track{height:4px;border-radius:4px;background:var(--line)}
+.ml-risk-track i{height:100%;display:block;border-radius:4px;background:var(--ink)}
+.ml-risk-details{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;font-size:12px}
+.ml-risk-details summary{cursor:pointer;font-weight:650;color:var(--sub)}
+.ml-risk-week{display:grid;gap:12px;margin:16px 0}
+.ml-risk-week>div{display:grid;grid-template-columns: minmax(100px,1fr) minmax(0,4fr);gap:10px;align-items:end}
+.ml-risk-week>div>span{font-size:12px;font-weight:600}
+.ml-risk-week>div>div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.ml-risk-week>div>div>div{display:flex;flex-direction:column;justify-content:end;align-items:center;gap:5px;height:90px;min-width:0}
+.ml-risk-week small{font-size:9px;color:var(--sub);text-align:center}
+.ml-risk-week i{background:var(--ink);opacity:.7;width:65%;border-radius:3px 3px 0 0}
+.ml-risk-week b{font-size:11px;font-weight:600;white-space:nowrap}
+.ml-climate-hero,.ml-climate-cta{padding:24px;border:1px solid var(--line);border-radius:11px;background:var(--panel);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.ml-climate-hero h3,.ml-climate-cta h3{font-size:clamp(21px,3vw,32px);line-height:1.15;letter-spacing:-.045em;margin:5px 0 8px}
+.ml-climate-hero span,.ml-climate-cta span{font-size:12px;color:var(--sub)}
+.ml-climate-score{display:flex;flex-direction:column;text-align:right}
+.ml-climate-score strong{font-size:54px;font-weight:700;letter-spacing:-.07em;line-height:1}
+.ml-climate-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.ml-climate-days article{border:1px solid var(--line);border-radius:7px;min-width:0;padding:10px}
+.ml-climate-days h4{font-size:12px;margin:0 0 10px}
+.ml-climate-item{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding:10px 0}
+.ml-climate-item span,.ml-climate-item small{font-size:10px;line-height:1.3;color:var(--sub)}
+.ml-climate-item strong{font-size:20px;letter-spacing:-.04em}
+.ml-climate-scale{height:5px;position:relative;background:var(--soft);border:1px solid var(--line);border-radius:3px;margin:4px 3px}
+.ml-climate-scale i{position:absolute;width:3px;height:11px;top:-4px;background:var(--ink);border-radius:2px}
+@media(max-width:1100px){.ml-command-groups{grid-template-columns:1fr 1fr}.ml-command-group:last-child{grid-column:1/-1}.ml-climate-days{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:680px){.ml-command{padding:13px;gap:12px}.ml-command-groups{grid-template-columns:1fr;gap:9px}.ml-command-group:last-child{grid-column:auto}.ml-command-group{padding-left:8px}.ml-command-group>div{flex-wrap:nowrap;overflow-x:auto}.ml-command-group button{flex-shrink:0}.ml-risk-desk,.ml-content .mo-panel{padding:13px}.ml-day-strip{overflow:auto;grid-template-columns:repeat(7,minmax(76px,1fr))}.ml-risk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ml-risk-week{overflow:auto}.ml-risk-week>div{min-width:470px}.ml-climate-days{grid-template-columns:repeat(2,minmax(0,1fr))}.ml-content .mo-board{grid-template-columns:1fr}.ml-climate-hero,.ml-climate-cta{padding:16px}}

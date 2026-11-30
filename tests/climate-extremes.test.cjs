@@ -1,0 +1,5 @@
+const test=require('node:test'),assert=require('node:assert/strict'),C=require('../climate-extremes.js');
+test('season wraps new year and uses leap-year reference',()=>{assert.equal(C.gap('1999-12-31','2026-01-01'),1);assert.equal(C.gap('1992-02-29','2026-03-01'),1);});
+test('percentile handles ties and missing',()=>{assert.equal(C.percentile([0,0,1,2],0),.25);assert.equal(C.percentile([0,0,1,2],3),1);assert.equal(C.percentile([],3),null);});
+test('baseline refuses insufficient coverage',()=>{assert.equal(C.baseline({time:['1991-01-01'],temperature_2m_max:[10]},'2026-01-01','temperature_2m_max'),null);});
+test('full seasonal reference detects extreme forecast and keeps missing separate',()=>{const h={time:[],temperature_2m_max:[]};for(let y=1991;y<=2020;y++)for(let d=1;d<=31;d++){h.time.push(y+'-01-'+String(d).padStart(2,'0'));h.temperature_2m_max.push(d%10);}const r=C.inspect(h,{time:['2026-01-16'],temperature_2m_max:[30]})[0];assert.equal(r.metrics.temperature_2m_max.flag,'rare');assert.equal(r.metrics.temperature_2m_min,null);});
