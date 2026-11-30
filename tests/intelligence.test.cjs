@@ -1,0 +1,6 @@
+const test=require('node:test'),assert=require('node:assert/strict'),C=require('../intelligence.js');
+test('null data never becomes zero',()=>{assert.equal(C.aligned({time:[1],x:[null]},1,'x'),null);assert.equal(C.quantile([null,NaN],.5),null);assert.deepEqual(C.risks([{t:1,temperature_2m:null}]),[]);});
+test('ranking requires sample coverage',()=>{assert.deepEqual(C.ranking({perModel:{a:{rawMae:1,n:50},b:{rawMae:.1,n:1}}}).map(x=>x[0]),['a']);});
+test('calibration falls back to mean when validation does not improve',()=>{const f={leads:{1:{ids:['a','b'],choice:'mos',val:{mos:{mae:2},mean:{mae:1}}}}};assert.equal(C.calibrated(f,1,{vals:{a:2,b:4}},{}).value,3);});
+test('route samples use elapsed duration not point index',()=>{const p=C.routeSamples({geometry:{coordinates:[[0,0],[1,0],[2,0]]},legs:[{annotation:{duration:[10,90]}}]});assert.equal(p.length,7);assert.equal(p[0].lon,0);assert.equal(p[6].lon,2);assert.ok(p[3].lon>1&&p[3].lon<2);});
+test('risk markers only use finite values',()=>{assert.equal(C.risks([{t:1,temperature_2m:-1,precipitation:5,wind_gusts_10m:60}]).length,3);});
