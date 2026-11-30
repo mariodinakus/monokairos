@@ -1685,6 +1685,12 @@ function alertsStrip() {
   return `<section class="section alerts"><span class="label">${T('alerts')}</span>${items.slice(0, 5).map(a => `<button class="alertchip ${probCls(a.p)}" data-action="goto" data-page="phen"><img src="${iconSrc(PH_ICON[a.k])}" alt=""><b>${T('ph_' + a.k)}</b><span>${esc(dayLabel(a.t, a.i))} · ${pct(a.p)}</span></button>`).join('')}</section>`;
 }
 const wdt = t => dt(t, { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+function localSevereWarnings() {
+  const arr = Array.isArray(state.warn) ? state.warn.filter(x=>x.local) : [];
+  const seen=new Set(), unique=arr.filter(x=>{const key=[x.event,x.onset,x.expires,x.color,(x.areas||[]).join(',')].join('|');if(seen.has(key))return false;seen.add(key);return true;});
+  if(!unique.length)return '';
+  return '<div class="warnbanner"><span class="label">'+(state.lang==='el'?'Επίσημες τοπικές προειδοποιήσεις':'Official local warnings')+'</span>'+unique.slice(0,3).map(x=>'<button class="warn '+esc(x.color)+'" data-action="goto" data-page="phen"><span class="wdot"></span><b>'+esc(x.event)+'</b><span>'+esc((x.areas||[]).slice(0,2).join(', '))+'</span></button>').join('')+'</div>';
+}
 function warningsBanner() {
   const w = state.warn; if (!Array.isArray(w) || !w.length) return '';
   const local = w.filter(x => x.local), show = (local.length ? local : w).slice(0, 2);
@@ -3843,7 +3849,7 @@ function render() {
   if (state.page === 'maps' && MonoForecast.isMounted(forecastOptions())) { MonoForecast.update(forecastOptions()); return; }
   if (state.page === 'radar' && map && $('#map')) return;   // keep the live map running
   if ((state.page === 'globe' || state.page === 'earth') && globe && $('#globe')) { updateGlobeCtl(); return; }
-  const pages = { heat: () => header(T('heat'),state.lang==='el'?'Heatwave Tracker · θερμική καταπόνηση και ensemble':'Heatwave Tracker · thermal outlook and ensemble')+warningsBanner()+'<div id="extreme-workspace"></div>', severe: () => header(T('severe'),state.lang==='el'?'Severe Weather Center · καταιγίδες, θύελλες και ατμοσφαιρική αστάθεια':'Severe Weather Center · thunderstorms, windstorms and instability')+warningsBanner()+'<div id="extreme-workspace"></div>', winter: () => header(T('winter'),state.lang==='el'?'Snow Tracker · ψυχρές εισβολές, χιονόπτωση και ensemble':'Snow Tracker · cold outbreaks, snowfall and ensemble')+'<div id="winter-workspace"></div>', maps: forecastPage, guide: guidePage, now: nowPage, rain: rainPage, hourly: hourlyPage, phen: phenPage, environment: environmentPage, space: spacePage, radar: radarPage, globe: globePage, earth: () => window.MONOEarth.page(state.lang), models: modelsPage, history: historyPage, lab: labPage, stations: stationsPage, news: newsPage, climate: climatePage, cities: citiesPage };
+  const pages = { heat: () => header(T('heat'),state.lang==='el'?'Heatwave Tracker · θερμική καταπόνηση και ensemble':'Heatwave Tracker · thermal outlook and ensemble')+'<div id="extreme-workspace"></div>', severe: () => header(T('severe'),state.lang==='el'?'Severe Weather Center · καταιγίδες, θύελλες και ατμοσφαιρική αστάθεια':'Severe Weather Center · thunderstorms, windstorms and instability')+localSevereWarnings()+'<div id="extreme-workspace"></div>', winter: () => header(T('winter'),state.lang==='el'?'Snow Tracker · ψυχρές εισβολές, χιονόπτωση και ensemble':'Snow Tracker · cold outbreaks, snowfall and ensemble')+'<div id="winter-workspace"></div>', maps: forecastPage, guide: guidePage, now: nowPage, rain: rainPage, hourly: hourlyPage, phen: phenPage, environment: environmentPage, space: spacePage, radar: radarPage, globe: globePage, earth: () => window.MONOEarth.page(state.lang), models: modelsPage, history: historyPage, lab: labPage, stations: stationsPage, news: newsPage, climate: climatePage, cities: citiesPage };
   const y = window.scrollY;
   const openEnvDetails = [...document.querySelectorAll('.environment-section details[open]')].map(el => el.id);
   const oldHomeDetails = [...document.querySelectorAll('#content details[data-home-section]')];
