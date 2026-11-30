@@ -3,3 +3,5 @@ test('evolution uses same valid hour and does not fill absent runs',()=>{const h
 test('global frame selects correct variable and preserves missing values',()=>{const d={points:[{lat:0,lon:0,frames:[[0,41,20]]},{lat:1,lon:1,frames:[[null,null,90]]}]};assert.equal(F.gridFrame(d,0,'heat').length,1);assert.equal(F.gridFrame(d,0,'heat')[0].hit,true);assert.equal(F.gridFrame(d,0,'gust')[1].hit,true);});
 test('leaderboard excludes sparse samples',()=>{assert.deepEqual(F.ranks({perModel:{a:{rawMae:1,n:30},b:{rawMae:.5,n:2},c:{rawMae:2,n:50}}}).map(x=>x.id),['a','c']);});
 test('route samples preserve timing along geometry',()=>{const r={geometry:{coordinates:[[0,0],[1,1],[3,3]]},legs:[{annotation:{duration:[60,120]}}]};assert.equal(F.routeSamples(r).length,7);assert.equal(F.routeSamples(r).at(-1).seconds,180);assert.equal(F.routeSamples(r).at(-1).lat,3);});
+
+test('holdout tuples match model.js [UTC ms, MONO, raw mean, ERA5]',()=>{assert.deepEqual(F.holdoutRows([[3600000,7,8,9]]),[{t:3600,reference:9,mean:8,mono:7}]);});
