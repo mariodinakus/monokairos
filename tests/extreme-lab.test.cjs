@@ -1,0 +1,5 @@
+const test=require('node:test'),assert=require('node:assert/strict'),L=require('../extreme-lab.js');
+test('unified lab includes previous and new instruments',()=>{for(const k of ['winter','heat','severe','tornado','hail','flood','fire','lightning','cyclone','dust','radar','evolution','championship','storm','archive','global'])assert.ok(L.ids.includes(k));});
+test('rain sums do not treat absent data as zero',()=>{assert.equal(L.rolling({p:[4,null,2]},'p',2,3),null);assert.equal(L.rolling({p:[4,3,2]},'p',2,3),9);});
+test('pressure minima need complete neighbors and strict interior minimum',()=>{const p=L.pressureGrid(40,23),d=p.map((_,i)=>({hourly:{time:[0],pressure_msl:[i===12?990:1010]}}));assert.equal(L.minima(d,p,0)[0].p,990);d[11].hourly.pressure_msl[0]=null;assert.equal(L.minima(d,p,0).length,0);});
+test('missing diagnostics remain unknown',()=>{const r=L.analyze({time:[0],cape:[1500]},0)[0];assert.equal(r.tornado,null);assert.equal(r.hail,null);assert.equal(r.fire,null);assert.equal(r.flood,null);});

@@ -92,3 +92,27 @@
 .mo-chart-legend i{width:18px;height:0;border-top:2px solid var(--ink)}
 .mo-chart-legend i.dashed{border-top-style:dashed;opacity:.65}
 .mo-board>[data-ext-extra],.mo-board>[data-winter-models]{display:grid;gap:14px}
+
+/* Extreme Weather Lab unified navigation */
+.ml-workspace{display:grid;grid-template-columns:215px minmax(0,1fr);gap:18px;align-items:start;min-width:0}
+.ml-nav{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:14px;min-width:0;position:sticky;top:82px;max-height:calc(100dvh - 100px);overflow:auto}
+.ml-nav-group{display:grid;gap:3px}
+.ml-nav-group>span{font-size:10px;font-weight:720;letter-spacing:.07em;color:var(--sub);padding:4px 8px;text-transform:uppercase}
+.ml-nav-group button{border:0;border-radius:4px;background:transparent;color:var(--sub);font:inherit;font-size:12px;font-weight:580;text-align:left;padding:9px 8px;cursor:pointer;line-height:1.35}
+.ml-nav-group button:hover{background:var(--soft);color:var(--ink)}
+.ml-nav-group button[aria-current=page]{background:var(--ink);color:var(--inv);font-weight:690}
+.ml-content,.ml-content>[data-ml-panel]{min-width:0}
+.ml-heading{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:0 0 12px}
+.ml-heading h2{font-size:clamp(23px,3vw,34px);letter-spacing:-.04em;line-height:1.1;margin:4px 0}
+.ml-heading p{margin:0;color:var(--sub);font-size:11px;line-height:1.4}
+.ml-heading p:first-child{font-weight:700;letter-spacing:.08em}
+.ml-content .mo-toolbar .mo-tabs{display:none}
+.ml-matrix{display:grid;gap:0}
+.ml-matrix button{display:grid;grid-template-columns:minmax(0,1.3fr) 70px minmax(0,1fr) 18px;align-items:center;text-align:left;gap:10px;background:transparent;border:0;border-bottom:1px solid var(--line);padding:13px 5px;color:var(--ink);font:inherit;font-size:12px}
+.ml-matrix button:hover{background:var(--soft)}
+.ml-matrix button strong{font-size:18px;letter-spacing:-.03em}
+.ml-matrix button small{color:var(--sub);font-size:10px}
+.ml-links{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ml-external{display:inline-flex;align-items:center;text-decoration:none}
+@media(max-width:1250px){.ml-workspace{grid-template-columns:minmax(0,1fr);gap:12px}.ml-nav{position:static;max-height:none;display:flex;overflow:auto;align-items:start;padding:8px;gap:12px}.ml-nav-group{display:flex;flex-wrap:nowrap;align-items:center;gap:3px;flex-shrink:0}.ml-nav-group>span{display:none}.ml-nav-group button{white-space:nowrap}.ml-content .mo-board{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:680px){.ml-matrix button{grid-template-columns:1fr 54px 16px}.ml-matrix button small{grid-column:1/3;grid-row:2}.ml-matrix button b{grid-column:3;grid-row:1}}
