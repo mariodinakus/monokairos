@@ -99,7 +99,7 @@ const MONTHS = { el: ['Ιαν','Φεβ','Μαρ','Απρ','Μάι','Ιουν','�
 const MONTHS_LONG = { el: ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'], en: ['January','February','March','April','May','June','July','August','September','October','November','December'] };
 const L = {
 el: {
-  now:'Τώρα', winter:'Χιόνι & χειμώνας', heat:'Καύσωνες', severe:'Ακραία φαινόμενα', hourly:'Ωριαία', phen:'Φαινόμενα', radar:'Ραντάρ', models:'Μοντέλα', lab:'Μοντέλο MONO', labShort:'MONO', stations:'Σταθμοί', climate:'Κλίμα', earth:'Παλμός Γης', cities:'Πόλεις', more:'Περισσότερα',
+  now:'Τώρα', extremelab:'Extreme Weather Lab', winter:'Χιόνι & χειμώνας', heat:'Καύσωνες', severe:'Ακραία φαινόμενα', hourly:'Ωριαία', phen:'Φαινόμενα', radar:'Ραντάρ', models:'Μοντέλα', lab:'Μοντέλο MONO', labShort:'MONO', stations:'Σταθμοί', climate:'Κλίμα', earth:'Παλμός Γης', cities:'Πόλεις', more:'Περισσότερα',
   workspace:'ΕΦΑΡΜΟΓΗ', saved:'ΑΓΑΠΗΜΕΝΑ', search:'Αναζήτηση πόλης, περιοχής ή Τ.Κ.…',
   observed:'ΜΕΤΡΗΣΗ ΣΤΑΘΜΟΥ', modelNow:'ΕΚΤΙΜΗΣΗ ΜΟΝΤΕΛΟΥ', feels:'Αίσθηση', high:'Μέγ.', low:'Ελάχ.', rainChance:'Πιθανότητα βροχής', next6:'επόμενες 6 ώρες',
   wind:'Άνεμος', gust:'ριπές', humidity:'Υγρασία', dew:'σημείο δρόσου', pressure:'Πίεση', visibility:'ορατότητα', clouds:'Νέφωση',
@@ -218,7 +218,7 @@ el: {
   ]
 },
 en: {
-  now:'Now', winter:'Snow & winter', heat:'Heatwaves', severe:'Severe weather', hourly:'Hourly', phen:'Weather events', radar:'Radar', models:'Models', lab:'MONO model', labShort:'MONO', stations:'Stations', climate:'Climate', earth:'Earth System', cities:'Cities', more:'More',
+  now:'Now', extremelab:'Extreme Weather Lab', winter:'Snow & winter', heat:'Heatwaves', severe:'Severe weather', hourly:'Hourly', phen:'Weather events', radar:'Radar', models:'Models', lab:'MONO model', labShort:'MONO', stations:'Stations', climate:'Climate', earth:'Earth System', cities:'Cities', more:'More',
   workspace:'WORKSPACE', saved:'FAVOURITES', search:'Search a city, region or postcode…',
   observed:'STATION MEASUREMENT', modelNow:'MODEL ESTIMATE', feels:'Feels like', high:'High', low:'Low', rainChance:'Chance of rain', next6:'next 6 hours',
   wind:'Wind', gust:'gusts', humidity:'Humidity', dew:'dew point', pressure:'Pressure', visibility:'visibility', clouds:'Cloud',
@@ -3753,9 +3753,9 @@ async function loadCityLive() {
 
 /* ------------------------------------------------------------------ shell */
 const NAV_GROUPS = [
-  {id:'weather',el:'ΚΑΙΡΟΣ',en:'WEATHER',symbol:'◐',pages:['now','guide','hourly','rain','winter','heat','severe','radar','maps']},
+  {id:'weather',el:'ΚΑΙΡΟΣ',en:'WEATHER',symbol:'◐',pages:['now','guide','hourly','rain','radar','maps']},
   {id:'earth',el:'ΓΗ & ΚΛΙΜΑ',en:'EARTH & CLIMATE',symbol:'◈',pages:['globe','earth','phen','climate','environment']},
-  {id:'data',el:'MONO LAB',en:'MONO LAB',symbol:'▤',pages:['lab','history','models','stations']},
+  {id:'data',el:'MONO LAB',en:'MONO LAB',symbol:'▤',pages:['lab','extremelab','history','models','stations']},
   {id:'space',el:'ΠΕΡΙΣΣΟΤΕΡΑ',en:'MORE',symbol:'☄',pages:['space','news','cities']}
 ];
 const NAV_OPEN_KEY='mono-nav-groups-v1';
@@ -3763,7 +3763,7 @@ let navOpen=read(NAV_OPEN_KEY,{weather:true,earth:true,data:false,space:false});
 if(!navOpen || typeof navOpen!=='object') navOpen={weather:true,earth:true,data:false,space:false};
 const activeNavGroup=NAV_GROUPS.find(g=>g.pages.includes(state.page));
 if(activeNavGroup)navOpen[activeNavGroup.id]=true;
-const NAV = [['now', '◐'], ['guide', '☷'], ['maps','▱'], ['rain', '☂'], ['winter','❄'], ['heat','☀'], ['severe','ϟ'], ['hourly', '◷'], ['phen', '⚡'], ['environment', '♧'], ['space', '☄'], ['radar', '◎'], ['globe', '◍'], ['earth', '◈'], ['models', '≋'], ['history', '◎'], ['lab', '✳'], ['stations', '⌖'], ['news', '¶'], ['climate', '▦'], ['cities', '⊞']];
+const NAV = [['now', '◐'], ['guide', '☷'], ['maps','▱'], ['rain', '☂'], ['extremelab','ϟ'], ['hourly', '◷'], ['phen', '⚡'], ['environment', '♧'], ['space', '☄'], ['radar', '◎'], ['globe', '◍'], ['earth', '◈'], ['models', '≋'], ['history', '◎'], ['lab', '✳'], ['stations', '⌖'], ['news', '¶'], ['climate', '▦'], ['cities', '⊞']];
 /* Mobile navigation shows sections, never a crowded row of individual pages. */
 const MOBILE_NAV_LABELS={
   el:{weather:'Καιρός',earth:'Γη',data:'MONO Lab',space:'Περισσότερα',choose:'Επίλεξε ενότητα',current:'Τώρα εδώ',close:'Κλείσιμο',open:'Άνοιγμα'},
@@ -3849,7 +3849,7 @@ function render() {
   if (state.page === 'maps' && MonoForecast.isMounted(forecastOptions())) { MonoForecast.update(forecastOptions()); return; }
   if (state.page === 'radar' && map && $('#map')) return;   // keep the live map running
   if ((state.page === 'globe' || state.page === 'earth') && globe && $('#globe')) { updateGlobeCtl(); return; }
-  const pages = { heat: () => header(T('heat'),state.lang==='el'?'Heatwave Tracker · θερμική καταπόνηση και ensemble':'Heatwave Tracker · thermal outlook and ensemble')+'<div id="extreme-workspace"></div>', severe: () => header(T('severe'),state.lang==='el'?'Severe Weather Center · καταιγίδες, θύελλες και ατμοσφαιρική αστάθεια':'Severe Weather Center · thunderstorms, windstorms and instability')+localSevereWarnings()+'<div id="extreme-workspace"></div>', winter: () => header(T('winter'),state.lang==='el'?'Snow Tracker · ψυχρές εισβολές, χιονόπτωση και ensemble':'Snow Tracker · cold outbreaks, snowfall and ensemble')+'<div id="winter-workspace"></div>', maps: forecastPage, guide: guidePage, now: nowPage, rain: rainPage, hourly: hourlyPage, phen: phenPage, environment: environmentPage, space: spacePage, radar: radarPage, globe: globePage, earth: () => window.MONOEarth.page(state.lang), models: modelsPage, history: historyPage, lab: labPage, stations: stationsPage, news: newsPage, climate: climatePage, cities: citiesPage };
+  const pages = { extremelab: () => header(T('extremelab'),state.lang==='el'?'Ενιαίο εργαστήριο ακραίων καιρικών φαινομένων και προγνωστικής ανάλυσης':'Unified extreme weather and forecast analysis workspace')+localSevereWarnings()+'<div id="extreme-lab-workspace"></div>', heat: () => header(T('heat'),state.lang==='el'?'Heatwave Tracker · θερμική καταπόνηση και ensemble':'Heatwave Tracker · thermal outlook and ensemble')+'<div id="extreme-workspace"></div>', severe: () => header(T('severe'),state.lang==='el'?'Severe Weather Center · καταιγίδες, θύελλες και ατμοσφαιρική αστάθεια':'Severe Weather Center · thunderstorms, windstorms and instability')+localSevereWarnings()+'<div id="extreme-workspace"></div>', winter: () => header(T('winter'),state.lang==='el'?'Snow Tracker · ψυχρές εισβολές, χιονόπτωση και ensemble':'Snow Tracker · cold outbreaks, snowfall and ensemble')+'<div id="winter-workspace"></div>', maps: forecastPage, guide: guidePage, now: nowPage, rain: rainPage, hourly: hourlyPage, phen: phenPage, environment: environmentPage, space: spacePage, radar: radarPage, globe: globePage, earth: () => window.MONOEarth.page(state.lang), models: modelsPage, history: historyPage, lab: labPage, stations: stationsPage, news: newsPage, climate: climatePage, cities: citiesPage };
   const y = window.scrollY;
   const openEnvDetails = [...document.querySelectorAll('.environment-section details[open]')].map(el => el.id);
   const oldHomeDetails = [...document.querySelectorAll('#content details[data-home-section]')];
@@ -3884,6 +3884,7 @@ function render() {
   if (state.page === 'radar') mountRadar();
   if (state.page === 'globe' || state.page === 'earth') mountGlobe();
   if (state.page === 'earth') window.MONOEarth.mount(state.lang);
+  if (state.page === 'extremelab' && !waiting.length) window.MONOExtremeLab?.mount($('#extreme-lab-workspace'),{...skyOptions(),train:state.train});
   if (['heat','severe'].includes(state.page) && !waiting.length) window.MONOExtreme?.mount($('#extreme-workspace'),{...skyOptions(),page:state.page});
   if (state.page === 'winter' && !waiting.length) window.MONOWinter?.mount($('#winter-workspace'),skyOptions());
   if (!waiting.length) window.MONOIntegratedIntelligence?.mount($('#content'), {...skyOptions(),page:state.page,train:state.train});
@@ -4046,6 +4047,8 @@ async function shareForecast() {
 }
 function toast(m) { const n = $('#toast'); n.textContent = m; n.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => n.classList.remove('show'), 3200); }
 function goto(p) {
+  if(['winter','heat','severe'].includes(p)){window.MONOExtremeLab?.choose(p);p='extremelab';}
+  else if(p==='extremelab'&&state.page!=='extremelab')window.MONOExtremeLab?.choose('overview');
   if (p === 'space') loadCosmic(false);
   if(p!=='earth'&&p!=='globe'&&window.MONOStormLens)window.MONOStormLens.pause();
   if (p !== 'maps') MonoForecast.destroy();
@@ -4302,6 +4305,7 @@ function init() {
   window.addEventListener('resize',()=>{if(window.innerWidth>930 && mobileCategoryOpen)closeMobileNavigation();});
   let rz, lastW = window.innerWidth;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if ((window.innerWidth < 640) !== (lastW < 640) && state.page !== 'radar' && state.page !== 'globe') render(); lastW = window.innerWidth; }, 200); });
+  if(['winter','heat','severe'].includes(state.page)){window.MONOExtremeLab?.choose(state.page);state.page='extremelab';}
   if (!NAV.some(n => n[0] === state.page)) state.page = 'now';
   restoreHistoricCache(state.city);
   render();
