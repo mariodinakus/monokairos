@@ -37,7 +37,10 @@ function testSeries(h,suffix,ts,index,key){const v=(f,t)=>{const i=index.get(t);
 }
 function calculate(h,dayList){const mem=members(h),idx=new Map((h?.time||[]).map((t,i)=>[t,i])),out={};for(const [key,,type] of definitions){if(type==='deterministic')continue;out[key]=dayList.map(d=>{const values=mem.map(m=>testSeries(h,m,d.times,idx,key)).filter(x=>x!==null),n=values.length,k=values.filter(Boolean).length;return {n,total:mem.length,k,p:n>=10&&n>=Math.ceil(mem.length*.8)?k/n:null};});}return out;}
 function dustDaily(h,ds){const idx=new Map((h?.time||[]).map((t,i)=>[t,i]));return ds.map(d=>{const a=d.times.map(t=>h?.dust?.[idx.get(t)]);return {value:a.length&&a.every(fin)?Math.max(...a):null,n:a.filter(fin).length,total:a.length};});}
-const core={days,members,calculate,dustDaily,byTab,definitions,testSeries};if(typeof module!=='undefined'&&module.exports){module.exports=core;return;}
+function ensembleQuery(lat,lon){
+ return {latitude:lat.toFixed(2),longitude:lon.toFixed(2),models:'gfs_seamless',forecast_days:8,past_days:1,timeformat:'unixtime',timezone:'UTC',hourly:F.join(',')};
+}
+const core={days,members,calculate,dustDaily,byTab,definitions,testSeries,ensembleQuery};if(typeof module!=='undefined'&&module.exports){module.exports=core;return;}
 const esc=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),tr=(o,a,b)=>o.lang==='en'?b:a;
 const cache=new Map();
 async function get(path,p,timeout=45000){
@@ -47,8 +50,19 @@ async function get(path,p,timeout=45000){
  if(d?.error||!d.hourly?.time?.length)throw Error(d.reason||'No hourly data');
  return d.hourly;
 }
-async function fetchEnsemble(params){
- const query={...params,models:'gfs_seamless',hourly:F.join(','),past_days:1};
+async function fetchDailyRisk(o,at,zone,ds){
+ const query=new URLSearchParams({lat:o.lat.toFixed(2),lon:o.lon.toFixed(2),at,zone});
+ try{
+  const response=await fetch('/api/daily-risk?'+query,{signal:AbortSignal.timeout(28000)});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const {data}=await response.json();
+  if(!data?.heat35?.some(day=>day.total>0))throw Error('No ensemble members');
+  return data;
+ }catch{
+  return calculate(await fetchEnsemble(ensembleQuery(o.lat,o.lon)),ds);
+ }
+}
+async function fetchEnsemble(query){
  try{
   return await get('/proxy/mono-ensemble',query,12000);
  }catch{
@@ -57,12 +71,13 @@ async function fetchEnsemble(params){
 }
 function load(o){
  const now=Date.now()/1000,zone=o.zone||'UTC';
+ const at=Math.floor(now/60)*60+1;
  const key=[o.lat,o.lon,zone,dayKey(now,zone),Math.floor(now/H)].join(':');
  const old=cache.get(key);
  if(old&&Date.now()-old.at<10*60e3)return old;
- const ds=days(now,zone),p={latitude:o.lat.toFixed(2),longitude:o.lon.toFixed(2),forecast_days:8,timeformat:'unixtime',timezone:'UTC'};
+ const ds=days(at,zone);
  const entry={at:Date.now(),ds,ensemble:null,dust:null};
- entry.getEnsemble=()=>entry.ensemble??=fetchEnsemble(p).then(h=>calculate(h,ds)).catch(()=>{
+ entry.getEnsemble=()=>entry.ensemble??=fetchDailyRisk(o,at,zone,ds).catch(()=>{
   entry.ensemble=null;
   return null;
  });

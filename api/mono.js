@@ -6,6 +6,7 @@
 const ROUTES = {
   'atmosphere': () => require('../lib/routes/atmosphere.js'),
   'cosmic-events': () => require('../lib/routes/cosmic-events.js'),
+  'daily-risk': () => require('../lib/routes/daily-risk.js'),
   'earth-signals': () => require('../lib/routes/earth-signals.js'),
   'history': () => require('../lib/routes/history.js'),
   'netatmo': () => require('../lib/routes/netatmo.js'),

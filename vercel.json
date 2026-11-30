@@ -11,6 +11,10 @@
       "destination": "/api/mono?route=cosmic-events"
     },
     {
+      "source": "/api/daily-risk",
+      "destination": "/api/mono?route=daily-risk"
+    },
+    {
       "source": "/api/earth-signals",
       "destination": "/api/mono?route=earth-signals"
     },
