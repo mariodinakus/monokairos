@@ -116,3 +116,22 @@
 .ml-external{display:inline-flex;align-items:center;text-decoration:none}
 @media(max-width:1250px){.ml-workspace{grid-template-columns:minmax(0,1fr);gap:12px}.ml-nav{position:static;max-height:none;display:flex;overflow:auto;align-items:start;padding:8px;gap:12px}.ml-nav-group{display:flex;flex-wrap:nowrap;align-items:center;gap:3px;flex-shrink:0}.ml-nav-group>span{display:none}.ml-nav-group button{white-space:nowrap}.ml-content .mo-board{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:680px){.ml-matrix button{grid-template-columns:1fr 54px 16px}.ml-matrix button small{grid-column:1/3;grid-row:2}.ml-matrix button b{grid-column:3;grid-row:1}}
+
+.ml-prob{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:16px;min-width:0}
+.ml-prob>header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ml-prob h3{margin:0;font-size:15px;letter-spacing:-.02em}
+.ml-prob header p{margin:4px 0;color:var(--sub);font-size:11px}
+.ml-prob header>span{font-size:10px;font-weight:650;color:var(--sub)}
+.ml-prob-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:620px}
+.ml-prob-table th,.ml-prob-table td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:center;min-width:58px}
+.ml-prob-table th{font-size:11px;color:var(--sub);font-weight:620}
+.ml-prob-table th:first-child{text-align:left;white-space:normal;min-width:128px}
+.ml-prob-table tbody th{color:var(--ink)}
+.ml-prob-table strong{font-size:21px;font-weight:680;letter-spacing:-.04em}
+.ml-prob-table small{display:block;color:var(--sub);font-size:9px;font-weight:450;margin-top:3px}
+.ml-prob-table td:nth-child(2),.ml-prob-table thead th:nth-child(2){background:var(--soft)}
+.ml-prob-table tr:last-child>*{border-bottom:0}
+.ml-prob-bar{height:3px;background:var(--line);border-radius:2px;max-width:42px;margin:5px auto 0}
+.ml-prob-bar i{display:block;height:100%;background:var(--ink);border-radius:2px}
+[data-ml-daily]:empty{display:none}
+@media(max-width:680px){.ml-prob{padding:12px}.ml-prob-table strong{font-size:18px}}
