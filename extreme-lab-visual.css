@@ -23,7 +23,7 @@
 .xl-hero .xl-ring text{font-size:14px}
 /* heat strips */
 .xl-strip{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;height:22px}
-.xl-strip i{background:var(--soft);border-radius:3px;transition:transform .12s}
+.xl-strip i{background:color-mix(in srgb,var(--ink) 11%,transparent);border-radius:3px;transition:transform .12s}
 .xl-strip i.on{background:var(--c);box-shadow:0 0 10px -2px var(--c)}
 .xl-strip i.na{background:repeating-linear-gradient(45deg,var(--soft),var(--soft) 3px,var(--line) 3px,var(--line) 6px);opacity:.7}
 .xl-strip i:hover{transform:scaleY(1.35)}
