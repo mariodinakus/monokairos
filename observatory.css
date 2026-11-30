@@ -203,3 +203,35 @@
 .ml-climate-scale i{position:absolute;width:3px;height:11px;top:-4px;background:var(--ink);border-radius:2px}
 @media(max-width:1100px){.ml-command-groups{grid-template-columns:1fr 1fr}.ml-command-group:last-child{grid-column:1/-1}.ml-climate-days{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:680px){.ml-command{padding:13px;gap:12px}.ml-command-groups{grid-template-columns:1fr;gap:9px}.ml-command-group:last-child{grid-column:auto}.ml-command-group{padding-left:8px}.ml-command-group>div{flex-wrap:nowrap;overflow-x:auto}.ml-command-group button{flex-shrink:0}.ml-risk-desk,.ml-content .mo-panel{padding:13px}.ml-day-strip{overflow:auto;grid-template-columns:repeat(7,minmax(76px,1fr))}.ml-risk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ml-risk-week{overflow:auto}.ml-risk-week>div{min-width:470px}.ml-climate-days{grid-template-columns:repeat(2,minmax(0,1fr))}.ml-content .mo-board{grid-template-columns:1fr}.ml-climate-hero,.ml-climate-cta{padding:16px}}
+
+/* Forecast tools only — no changes to other Lab views. */
+.fd-desk{display:grid;gap:15px;min-width:0}
+.fd-intro{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:3px 1px}
+.fd-intro span{font-size:10px;font-weight:750;letter-spacing:.08em;color:var(--sub)}
+.fd-intro p{font-size:13px;margin:0;color:var(--sub);line-height:1.5}
+.fd-toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:15px}
+.fd-toolbar label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:650;color:var(--sub);min-width:0}
+.fd-toolbar select,.fd-toolbar input{min-height:36px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;padding:7px 10px;max-width:100%}
+.fd-toolbar button{min-height:36px}
+.fd-desk [data-fd-result]{display:grid;gap:15px;min-width:0}
+.fd-loading{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:30px;color:var(--sub);font-size:13px}
+.fd-graph{margin:0;min-width:0}
+.fd-graph output{display:block;min-height:28px;color:var(--sub);font-size:12px;font-weight:620;line-height:1.45}
+.fd-graph svg{width:100%;height:auto;color:var(--ink)}
+.fd-graph input{width:100%;accent-color:var(--ink);height:18px}
+.fd-graph figcaption{display:flex;flex-wrap:wrap;gap:14px;font-size:11px;color:var(--sub);margin-top:7px}
+.fd-graph figcaption span{display:inline-flex;align-items:center;gap:6px}
+.fd-graph figcaption i{width:22px;border-top:2px solid;display:inline-block}
+.fd-detail{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:13px 18px;font-size:12px}
+.fd-detail summary{cursor:pointer;font-weight:650;color:var(--sub)}
+.fd-leader{display:grid;gap:0}
+.fd-leader>div{display:grid;grid-template-columns:30px minmax(75px,1fr) minmax(70px,2fr) 75px 65px;align-items:center;gap:10px;padding:17px 3px;border-bottom:1px solid var(--line)}
+.fd-leader>div>b,.fd-leader small{color:var(--sub);font-size:11px}
+.fd-leader>div>strong{font-size:14px}
+.fd-leader>div>div{height:8px;background:var(--soft);border-radius:4px}
+.fd-leader>div>div>i{display:block;height:100%;border-radius:4px;background:var(--ink)}
+.fd-map{height:clamp(340px,43vw,560px);border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--soft)}
+.fd-timebar{display:flex;gap:6px;overflow:auto;margin:0 0 12px}
+.fd-timebar button{flex:1;min-width:60px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:5px;padding:9px;font-size:12px;font-weight:650}
+.fd-timebar button[aria-pressed=true]{background:var(--ink);color:var(--inv)}
+@media(max-width:680px){.fd-toolbar{padding:10px;gap:8px}.fd-toolbar label{flex:1 1 125px}.fd-map{height:330px}.fd-leader>div{grid-template-columns:22px minmax(65px,1fr) minmax(30px,1fr) 60px;gap:6px}.fd-leader small{grid-column:2/5}.fd-graph output{font-size:10px}}
