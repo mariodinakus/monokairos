@@ -3878,6 +3878,7 @@ function render() {
   if (state.page === 'radar') mountRadar();
   if (state.page === 'globe' || state.page === 'earth') mountGlobe();
   if (state.page === 'earth') window.MONOEarth.mount(state.lang);
+  if (!waiting.length) window.MONOIntegratedIntelligence?.mount($('#content'), {...skyOptions(),page:state.page,train:state.train});
 }
 let toastT;
 /* ------------------------------------------------------------------ rain alerts */
