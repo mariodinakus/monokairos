@@ -1,0 +1,3 @@
+# MONO intelligence integration
+
+The existing MONO 5.1 design, navigation, palette and light/dark theme remain unchanged. Compact opt-in sections appear in the existing Now, Maps, Models, Radar, Climate and Earth pages. No standalone workspace. External requests only on explicit action; existing operational forecasting algorithm remains unchanged. Model Championship includes a validation-gated experimental temperature calculation. Storm is modeled precipitation, not radar tracking. Route uses OSRM and seven samples. No new persistence. Existing production data sources and features remain in place.
