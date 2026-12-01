@@ -1593,7 +1593,7 @@ function nowPage() {
     homeMore('planning',X('Σχέδια και πρόγνωση','Plans and forecast'),'',monoStory(V)+monoPlanCard(V)+monoStationsCard(V)+summaryCard()+MonoForecast.compact(forecastOptions())+(window.MonoSky?MonoSky.render({...skyOptions(),compact:true}):'')+todoCard()+weekendCard()) +
     homeMore('other',X('Περιβάλλον και ειδήσεις','Environment and news'),'',newsCard()+holidaysCard()+environment()+glossary()) +
     (notifications ? homeMore('notifications',X('Ειδοποιήσεις καιρού','Weather notifications'),'',notifications) : '');
-  return head + warningsBanner() + hero + attentionStrip(V) + alertsStrip() +
+  return head + warningsBanner() + hero + attentionStrip(V) + (state.snapshot ? '' : (window.MONOOutsideBrief?.html(V.rows, { lang: state.lang, now: Date.now(), fmtTime: t => hhmm(t), fmtNum: v => num(Math.round(v)) }) || '')) + alertsStrip() +
     (window.MONONextHour?.render(nextHour, {lang:state.lang,zone:V.zone,detailsOpen:homeOpen.has('next-hour-info')}) || '') + hours + week +
     homeMore('extra',X('Περισσότερα','More'),'',more);
 }
