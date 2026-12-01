@@ -55,3 +55,53 @@ html[data-theme=dark] .sl-root{--sl-accent:#6abacd;--sl-contrast:#eeab7e}
 .sl-table-wrap{overflow:auto;max-height:620px;border:1px solid var(--line);border-radius:12px}.sl-table{border-collapse:separate;border-spacing:3px;font-size:11px;width:max-content;min-width:100%;font-variant-numeric:tabular-nums}.sl-table th{background:var(--panel);color:var(--sub);padding:8px;text-align:center;max-width:115px;min-width:75px;white-space:normal;line-height:1.25}.sl-table thead th{position:sticky;top:0;z-index:2}.sl-table th:first-child{position:sticky;left:0;z-index:1;text-align:left;min-width:150px;max-width:150px}.sl-table thead th:first-child{z-index:3}.sl-table td{padding:0}.sl-table td button{width:100%;min-width:75px;height:38px;border:0;border-radius:7px;color:var(--ink);font-weight:750;cursor:pointer}.sl-table td button:hover,.sl-table td button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}.sl-choices label{display:grid;gap:5px;color:var(--sub);font-size:11px;font-weight:700;flex:1 1 160px}.sl-choices select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:10px;font:inherit}.sl-layout+.sl-panel{margin-top:13px}
 
 .sl-observations{margin-top:14px}.sl-insight-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:16px}.sl-insight,.sl-comparison{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:13px}.sl-insight b,.sl-comparison b{font-size:13px}.sl-insight p,.sl-comparison p{font-size:12px;line-height:1.55;color:var(--sub);margin:7px 0}.sl-insight small{font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}.sl-comparison{margin-top:10px}
+
+/* Statistical Observatory: constrain the matrix viewport, not the matrix data.
+   All variables remain available, with sticky row and column headings. */
+@media(max-width:1060px){
+  .sl-root,.sl-root .sl-layout,.sl-root .sl-panel,.sl-root .sl-table-wrap{
+    min-width:0;max-width:100%;width:100%;box-sizing:border-box
+  }
+  .sl-root .sl-layout{grid-template-columns:minmax(0,1fr)}
+  .sl-root .sl-table-wrap{
+    display:block;position:relative;isolation:isolate;
+    overflow:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+    touch-action:pan-x pan-y;scrollbar-width:thin;
+    scrollbar-color:var(--sub) var(--soft);
+    max-height: min(60vh,620px);max-height:min(60dvh,620px)
+  }
+  .sl-root .sl-table{width:max-content;min-width:100%;max-width:none;table-layout:auto}
+  .sl-root .sl-table thead th{position:sticky;top:0;z-index:3;box-shadow:0 2px 0 var(--line)}
+  .sl-root .sl-table tbody th:first-child{position:sticky;left:0;z-index:2;box-shadow:2px 0 0 var(--line)}
+  .sl-root .sl-table thead th:first-child{left:0;z-index:4}
+  .sl-root .sl-heading>div,.sl-root .sl-choices label,.sl-root .sl-highlights>div,
+  .sl-root .sl-bar-name{min-width:0;overflow-wrap:anywhere}
+  .sl-root .sl-svg{width:100%;max-width:100%;height:auto}
+  .sl-root .sl-choices select{min-width:0;max-width:100%}
+}
+@media(max-width:610px){
+  .sl-root{padding:12px}
+  .sl-root .sl-panel{padding:12px 9px}
+  .sl-root .sl-table{border-spacing:2px}
+  .sl-root .sl-table th{min-width:78px;max-width:90px;padding:7px 5px;font-size:10px;overflow-wrap:anywhere}
+  .sl-root .sl-table th:first-child{
+    width:104px;min-width:104px;max-width:104px;
+    text-align:left;padding:7px 6px;white-space:normal
+  }
+  .sl-root .sl-table td button{min-width:78px;min-height:44px;height:44px;font-size:12px;font-variant-numeric:tabular-nums}
+  .sl-root .sl-choices label{flex:1 1 100%;max-width:100%}
+  .sl-root .sl-choices select{font-size:16px;min-height:44px}
+  .sl-root .sl-range button{min-height:42px}
+  .sl-root .sl-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sl-root .sl-metrics span{flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+  .sl-root .sl-bar-row,.sl-root .sl-rain-bars .sl-bar-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,58px);gap:7px
+  }
+  .sl-root .sl-bar-row>strong{min-width:0;overflow-wrap:anywhere}
+  .sl-root .sl-insight-list{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:350px){
+  .sl-root .sl-table th:first-child{width:90px;min-width:90px;max-width:90px}
+  .sl-root .sl-table th,.sl-root .sl-table td button{min-width:72px}
+  .sl-root .sl-table th:first-child{min-width:90px}
+}
