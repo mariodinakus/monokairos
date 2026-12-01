@@ -76,3 +76,85 @@
 @media(max-width:900px){.xl-grid{grid-template-columns:1fr}.xl-pgrid-wrap{grid-template-columns:1fr}}
 @media(max-width:680px){.xl-hero{grid-template-columns:minmax(0,1fr) 64px;padding:18px}.xl-hero .xl-ring{width:64px;height:64px}.xl-tl-row{grid-template-columns:96px minmax(0,1fr);gap:8px}.xl-tl-row>span{font-size:11px}.xl-cards{grid-template-columns:1fr 1fr}.xl-card{padding:12px}.xl-card-main strong{font-size:30px}}
 @media(prefers-reduced-motion:reduce){.xl-card,.xl-strip i,.xl-cell,.ml-command-group button{transition:none}.xl-card:hover{transform:none}}
+
+/* Extreme Weather Lab — mobile app / WebView: contain intrinsic grid widths.
+   Keep every control reachable, and let wide data tables scroll locally. */
+@media(max-width:930px){
+  .ml-workspace,.ml-workspace .ml-content,.ml-workspace .mo-desk,
+  .ml-workspace .fd-desk,.ml-workspace [data-ml-daily],
+  .ml-workspace [data-ml-panel],.ml-workspace [data-fd-result]{
+    min-width:0;max-width:100%;width:100%;box-sizing:border-box
+  }
+  .ml-workspace .ml-content,.ml-workspace .mo-desk,
+  .ml-workspace .fd-desk,.ml-workspace [data-fd-result]{
+    grid-template-columns:minmax(0,1fr)
+  }
+  .ml-workspace .ml-command,.ml-workspace .ml-command-groups,
+  .ml-workspace .ml-command-group,.ml-workspace .mo-panel,
+  .ml-workspace .mo-detail-box,.ml-workspace .ml-risk-desk,
+  .ml-workspace .ml-risk-week,.ml-workspace .ml-prob,
+  .ml-workspace .ml-heading>div,.ml-workspace .xl-pgrid-wrap>*{
+    min-width:0;max-width:100%;box-sizing:border-box
+  }
+  .ml-workspace .ml-command-group>div{flex-wrap:wrap;overflow:visible}
+  .ml-workspace .ml-command-group button{
+    white-space:normal;overflow-wrap:anywhere;max-width:100%;min-height:40px
+  }
+  .ml-workspace .ml-mark,.ml-workspace .xl-ico,.ml-workspace .xl-ring{flex-shrink:0}
+  .ml-workspace .mo-table-wrap,.ml-workspace .tablewrap,
+  .ml-workspace .fd-timebar{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .ml-workspace .xl-strip{grid-auto-columns:minmax(0,1fr);gap:1px;min-width:0}
+  .ml-workspace .mo-map-host,.ml-workspace .fd-map{min-width:0;max-width:100%;width:100%}
+  .ml-workspace .xl-chart svg,.ml-workspace .fd-graph svg{max-width:100%;height:auto}
+  .ml-workspace .ml-heading,.ml-workspace .ml-links,.ml-workspace .mo-source,
+  .ml-workspace .xl-chart-top,.ml-workspace .ml-risk-selection{flex-wrap:wrap;overflow-wrap:anywhere;min-width:0}
+  .ml-workspace .mo-map-tools output{white-space:normal;overflow-wrap:anywhere}
+  .ml-workspace .xl-chart-top output{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:680px){
+  .ml-workspace{gap:12px}
+  .ml-workspace .ml-command-groups,.ml-workspace .mo-board,
+  .ml-workspace .mo-analytics,.ml-workspace .xl-grid,
+  .ml-workspace .xl-pgrid-wrap{grid-template-columns:minmax(0,1fr)}
+  .ml-workspace .ml-command-group{padding-left:0}
+  .ml-workspace .ml-command-group>div{gap:6px}
+  .ml-workspace .ml-command-group button{padding:9px 10px}
+  .ml-workspace .ml-heading h2{font-size:clamp(23px,7vw,34px);overflow-wrap:anywhere}
+  .ml-workspace .ml-day-strip{grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;gap:6px}
+  .ml-workspace .ml-day-strip button{padding:8px 6px;min-height:64px}
+  .ml-workspace .ml-risk-week{overflow:visible}
+  .ml-workspace .ml-risk-week>div{min-width:0;grid-template-columns:minmax(0,1fr);gap:5px}
+  .ml-workspace .ml-risk-week>div>div{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+  .ml-workspace .ml-risk-week b{font-size:10px}
+  .ml-workspace .ml-risk-week small{overflow-wrap:anywhere}
+  .ml-workspace .ml-risk-tile,.ml-workspace .mo-metric{padding:11px;overflow-wrap:anywhere}
+  .ml-workspace .mo-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ml-workspace .mo-metric strong{font-size:clamp(19px,5vw,25px)}
+  .ml-workspace .xl-cards,.ml-workspace .ml-climate-days{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ml-workspace .xl-card{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .ml-workspace .xl-card header b{min-width:0}
+  .ml-workspace .xl-hero{grid-template-columns:minmax(0,1fr) 64px;gap:9px;padding:14px}
+  .ml-workspace .xl-hero-copy{min-width:0;overflow-wrap:anywhere}
+  .ml-workspace .xl-tl-row{grid-template-columns:minmax(0,1fr);gap:4px}
+  .ml-workspace .xl-tl-row>span{white-space:normal;overflow:visible;text-overflow:clip}
+  .ml-workspace .xl-tl-row.axis>span{display:none}
+  .ml-workspace .xl-days span{font-size:9px}
+  .ml-workspace .xl-days span:nth-child(even){display:none}
+  .ml-workspace .xl-chart-top output{text-align:left}
+  .ml-workspace .xl-chart .ax{font-size:13px}
+  .ml-workspace .fd-toolbar label{flex:1 1 100%;max-width:100%}
+  .ml-workspace .fd-toolbar select,.ml-workspace .fd-toolbar input{width:100%;min-width:0}
+  .ml-workspace .fd-leader>div{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) minmax(0,55px)}
+  .ml-workspace .fd-leader>div>*{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:540px){
+  .ml-workspace .xl-cards,.ml-workspace .ml-climate-days{grid-template-columns:minmax(0,1fr)}
+  .ml-workspace .xl-card-main strong{font-size:34px}
+  .ml-workspace .ml-day-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ml-workspace .ml-climate-score{text-align:left}
+}
+@media(max-width:350px){
+  .ml-workspace .ml-risk-grid,.ml-workspace .mo-metrics{grid-template-columns:minmax(0,1fr)}
+  .ml-workspace .xl-hero{grid-template-columns:minmax(0,1fr) 54px}
+  .ml-workspace .xl-hero .xl-ring{width:54px;height:54px}
+}
