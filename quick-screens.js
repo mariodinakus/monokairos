@@ -28,7 +28,7 @@ function render(data={},screen=0,lang='el'){
    (obs.type==='Netatmo'?X('κυλιόμενο 24ωρο','rolling 24 hours'):num(obs.covered,0)+'/24 h')):X('Δεν υπάρχει διαθέσιμο βροχόμετρο','No reporting rain gauge');
  const rainSkill=data.rainSkill??null,cloudSkill=data.cloudSkill??null;
  const kp=data.kp?.fresh?data.kp.value:null;
- const tabs=[['🌤',X('Τώρα','Now')],['🌧',X('Έρχεται','Next')],['🌍',X('Γη & ουρανός','Earth & sky')],['🎯',X('Εργαλεία','Tools')]];
+ const tabs=[['🌤',X('Τώρα','Now'),fin(w.temp)?num(Math.round(w.temp))+'°':''],['🌧',X('Έρχεται','Next'),fin(max(six.map(r=>r.pop)))?'☂ '+pct(max(six.map(r=>r.pop))):''],['🌍',X('Γη & ουρανός','Earth & sky'),fin(data.aqi)?'AQI '+num(data.aqi):''],['🎯',X('Αξιοπιστία','Trust'),fin(data.members)?num(data.members)+' '+X('σενάρια','runs'):'']];
  const index=Math.max(0,Math.min(3,Number.isInteger(+screen)?+screen:0));
  const tile=(icon,label,value,note,page,wide=false)=>{
   const asset=['rain','sun','cloud','thermometer','wind','humidity','pressure','uv','snow','sunrise','moon','storm','visibility'].includes(icon)?'icons/'+icon+'.svg':null;
@@ -100,7 +100,7 @@ function render(data={},screen=0,lang='el'){
  return '<section id="mono-quick" class="qs" aria-label="'+X('Ο καιρός σε τέσσερις οθόνες','Weather in four screens')+'">'+glance+
  '<div class="qs-progress"><span>MONO / SNAPSHOTS</span><b>'+(index+1)+' / 4</b></div>'+
  '<div class="qs-tabs" role="tablist" aria-label="'+X('Οθόνες','Screens')+'">'+tabs.map((tab,i)=>
- '<button type="button" role="tab" aria-selected="'+(index===i)+'" aria-controls="qs-panel" class="'+(index===i?'selected':'')+'" data-action="quickScreen" data-index="'+i+'"><span>'+tab[0]+'</span><b>'+tab[1]+'</b></button>').join('')+'</div>'+
+ '<button type="button" role="tab" aria-selected="'+(index===i)+'" aria-controls="qs-panel" class="'+(index===i?'selected':'')+'" data-action="quickScreen" data-index="'+i+'"><span>'+tab[0]+'</span><b>'+tab[1]+'</b>'+(tab[2]?'<em>'+esc(tab[2])+'</em>':'')+'</button>').join('')+'</div>'+
  '<div id="qs-panel" class="qs-panel" role="tabpanel">'+screens[index]()+'</div>'+
  '<div class="qs-next"><button type="button" data-action="quickScreen" data-index="'+Math.max(0,index-1)+'" '+(index===0?'disabled':'')+' aria-label="'+X('Προηγούμενη οθόνη','Previous screen')+'">‹</button>'+
  '<div class="qs-dots">'+tabs.map((t,i)=>'<button data-action="quickScreen" data-index="'+i+'" aria-label="'+X('Οθόνη','Screen')+' '+(i+1)+'" class="'+(i===index?'on':'')+'"></button>').join('')+'</div>'+
