@@ -82,7 +82,8 @@ function arrival(field,lat,lon,times,startIndex,hours=12){
  }
  return {status:valid?'none':'unavailable',hours:Math.round((times[end]-times[start])/3600000)};
 }
-function render(L,group,field,index,times,bounds,lang='el'){
+function stamp(ms,zone){try{return new Intl.DateTimeFormat('el-GR',{timeZone:zone||undefined,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms));}catch{return '';}}
+function render(L,group,field,index,times,bounds,lang='el',zone){
  if(!L||!group||!field||!group._map)return [];
  group.clearLayers();
  const map=group._map;
@@ -102,6 +103,9 @@ function render(L,group,field,index,times,bounds,lang='el'){
    const dir=direction(track.bearing,el),h=Number(track.hours.toFixed(1));
    const tip=el?type+' · πιθανή μετατόπιση προς '+dir+' (+'+h+'ω)':
      type+' · possible displacement '+dir+' (+'+h+'h)';
+   L.polyline(positions,{pane:'pm-track-pane',color:'#06283d',weight:9,opacity:.38,lineCap:'round',interactive:false}).addTo(group);
+   track.speedKmh=track.hours>0?Math.round(track.distanceKm/track.hours):null;
+   track.points.forEach((p,k)=>{const edge=k===0||k===track.points.length-1,label=stamp(times[p.index],zone);const m=L.circleMarker([p.lat,p.lon],{pane:'pm-track-pane',radius:edge?6:3.5,color:'#fff',weight:2,fillColor:color,fillOpacity:1,interactive:false}).addTo(group);if(label)m.bindTooltip(label,{permanent:edge,direction:k===0?'left':'right',className:'pm-wp',offset:[k===0?-4:4,0]});});
    const line=L.polyline(positions,{pane:'pm-track-pane',color,weight:4,opacity:.96,dashArray:'7 7',lineCap:'round',smoothFactor:.8,interactive:true}).addTo(group);
    line.bindTooltip(tip,{sticky:true,direction:'top'});
    line.bindPopup('<div class="pm-popup"><strong>'+tip+'</strong><p>'+track.distanceKm+
@@ -114,7 +118,7 @@ function render(L,group,field,index,times,bounds,lang='el'){
  }
  return tracks;
 }
-const api={distance,bearing,direction,computeTracks,arrival,render};
+const api={distance,bearing,direction,computeTracks,arrival,render,stamp};
 root.MONOPhenomenaTracks=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
