@@ -461,7 +461,7 @@ const state = {
   windyStatus: 'idle', windyHtml: '', windySelected: null,
   gen: 0, modelEpoch: 0, modelsLoading: false, modelsStartedAt: 0, main: null, mainErr: false, models: {}, ens: {}, obs: null, obsReady: false, train: null, trainStatus: 'idle', trainError: null,
   aq: null, atmosphere: null, space: null, cosmic: null, cosmicAt: 0, spaceAt: 0, spaceBusy: false, marine: null, warn: null, clim: null, view: null, fetchedAt: 0, modelsAt: 0, snapshot: false, cityLive: {}, locating: false,
-  gBase: UI.globeTilesV1 ? (UI.gBase || 'detail') : 'detail', gLayers: UI.globeTilesV1 ? { radar: false, rain: false, grid: false, temps: true, ...(UI.gLayers || {}) } : { radar: false, rain: false, grid: false, temps: UI.gLayers?.temps ?? true }, gSpin: true, gStatus: 'idle', gNotes: [], radarSat: !!UI.radarSat, radarBasemap: UI.radarBasemap === 'satellite' ? 'satellite' : 'street', radarForecastBase:UI.radarClearMapV2&&UI.radarForecastBase==='satellite'?'satellite':'street',
+  gBase: UI.globeTilesV1 ? (UI.gBase || 'detail') : 'detail', gLayers: UI.globeTilesV1 ? { radar: false, rain: false, grid: false, temps: true, ...(UI.gLayers || {}) } : { radar: false, rain: false, grid: false, temps: UI.gLayers?.temps ?? true }, gSpin: true, gStatus: 'idle', gNotes: [], radarSat: !!UI.radarSat, radarBasemap: UI.radarBasemap === 'satellite' ? 'satellite' : 'street', radarForecastBase:UI.radarClearMapV2&&['satellite','light'].includes(UI.radarForecastBase)?UI.radarForecastBase:'street',
   gGrid: UI.gGrid || 'temp', gSrc: {}, grid: null, gridBusy: false, probe: null, rain15: null, monthlyRain: null, recentRain: null, yday: null, verify: null, trustTab: 'reliability'
 };
 const T = k => L[state.lang][k] ?? L.el[k] ?? k;
@@ -2481,8 +2481,9 @@ async function loadPhenomena(instance,force=false){
 }
 /* Keyless Esri basemap. Never request blocked OSMF or key-required CARTO tiles. */
 function baseLayers(Lf) {
-  const satellite = (radar.mode==='future'?state.radarForecastBase:state.radarBasemap)==='satellite';
-  const services = satellite
+  const kind = radar.mode==='future'?state.radarForecastBase:state.radarBasemap;
+  const satellite = kind==='satellite';
+  const services = kind==='light' ? ['Canvas/World_Light_Gray_Base', 'World_Topo_Map', 'World_Street_Map'] : satellite
     ? ['World_Imagery', 'World_Topo_Map', 'World_Street_Map']
     : ['World_Topo_Map', 'World_Street_Map', 'World_Imagery'];
   const tag = (name) => name === 'World_Imagery'
@@ -2534,7 +2535,8 @@ function setRadarBasemap(){
  radar.baseLayers.forEach(layer=>layer.addTo(map).bringToBack());
  const base=radar.mode==='future'?state.radarForecastBase:state.radarBasemap;
  const btn=$('#radarStyle');if(btn)btn.textContent=state.lang==='el'?(base==='satellite'?'▧ Δρόμοι':'▧ Δορυφόρος'):(base==='satellite'?'▧ Streets':'▧ Satellite');
- const futureBtn=$('#pmStyle');if(futureBtn)futureBtn.textContent=state.lang==='el'?(base==='satellite'?'▧ Δρόμοι':'▧ Δορυφόρος'):(base==='satellite'?'▧ Streets':'▧ Satellite');
+ const nextF={street:['▧ Ανοιχτός','▧ Light'],light:['▧ Δορυφόρος','▧ Satellite'],satellite:['▧ Δρόμοι','▧ Streets']}[base]||['▧ Ανοιχτός','▧ Light'];
+ const futureBtn=$('#pmStyle');if(futureBtn)futureBtn.textContent=state.lang==='el'?nextF[0]:nextF[1];
 }
 function toggleSat() {
   state.radarSat = !state.radarSat; persistUI();
@@ -4230,7 +4232,7 @@ function onClick(e) {
   else if (a === 'radarPlay') toggleRadar();
   else if (a === 'radarSat') toggleSat();
   else if (a === 'radarHome' && map) { map.setView([state.city.lat,state.city.lon],8); map.invalidateSize(); }
-  else if (a === 'radarStyle'||a==='pmStyle') { const name=radar.mode==='future'?'radarForecastBase':'radarBasemap';state[name]=state[name]==='street'?'satellite':'street';persistUI();setRadarBasemap(); }
+  else if (a === 'radarStyle'||a==='pmStyle') { const name=radar.mode==='future'?'radarForecastBase':'radarBasemap';const order=radar.mode==='future'?['street','light','satellite']:['street','satellite'];state[name]=order[(order.indexOf(state[name])+1)%order.length];persistUI();setRadarBasemap(); }
   else if (a === 'radarReload') { killMap(); mountRadar(); }
   else if (a === 'lensPick' && window.MONOStormLens) window.MONOStormLens.togglePick();
   else if (a === 'lensPlay' && window.MONOStormLens) window.MONOStormLens.play();
