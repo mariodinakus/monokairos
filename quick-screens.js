@@ -41,6 +41,23 @@ function render(data={},screen=0,lang='el'){
  const links=items=>'<div class="qs-shortcuts">'+items.map(([ico,title,page])=>
   '<button type="button" data-action="goto" data-page="'+esc(page)+'" class="qs-shortcut"><span aria-hidden="true">'+ico+'</span><b>'+esc(title)+'</b><span aria-hidden="true">↗</span></button>').join('')+'</div>';
  const headline=(icon,heading,note)=>'<div class="qs-headline"><div class="qs-headline-ico">'+icon+'</div><div><h2>'+esc(heading)+'</h2><p>'+esc(note)+'</p></div></div>';
+ const hi=today.hi,lo=today.lo,feels=fin(w.feels)?w.feels:null;
+ const rain6=fin(mm6)?mm6:null,popMax=max(six.map(r=>r.pop)),wind=fin(w.wind)?w.wind:null;
+ const verdict=rain6!=null&&rain6>=0.2?X('Πάρε ομπρέλα — βροχή τις επόμενες 6 ώρες','Take an umbrella — rain in the next 6 hours'):
+  fin(popMax)&&popMax>=.35?X('Πιθανή βροχή· ομπρέλα για ασφάλεια','Rain possible — umbrella to be safe'):
+  fin(rain6)?X('Χωρίς βροχή τις επόμενες 6 ώρες','No rain in the next 6 hours'):X('Η πρόγνωση βροχής δεν είναι διαθέσιμη','Rain forecast unavailable');
+ const wear=fin(feels??w.temp)?((feels??w.temp)<8?X('Βαρύ μπουφάν','Heavy coat'):(feels??w.temp)<15?X('Ζακέτα ή μπουφάν','Jacket'):(feels??w.temp)<23?X('Ελαφριά ζακέτα','Light layer'):X('Καλοκαιρινά ρούχα','Summer clothes')):'—';
+ const uvTxt=fin(data.uv)?(data.uv>=6?X('Αντηλιακό','Sunscreen'):data.uv>=3?X('Γυαλιά ηλίου','Sunglasses'):X('Χαμηλό UV','Low UV')):'—';
+ const strip=(()=>{const rs=f.filter(r=>fin(r.temp));if(rs.length<6)return '';
+  const W=480,H=96,pad=6,tv=rs.map(r=>r.temp),tmin=Math.min(...tv),tmax=Math.max(...tv),rg=Math.max(2,tmax-tmin),n=rs.length;
+  const x=i=>pad+i*(W-2*pad)/(n-1),y=v=>pad+14+(H-2*pad-34)*(1-(v-tmin)/rg);
+  const line=rs.map((r,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(r.temp).toFixed(1)).join('');
+  const bars=rs.map((r,i)=>fin(r.amount)&&r.amount>0?'<rect x="'+(x(i)-3).toFixed(1)+'" y="'+(H-pad-Math.min(22,r.amount*10)).toFixed(1)+'" width="6" height="'+Math.min(22,Math.max(2,r.amount*10)).toFixed(1)+'" rx="2" class="qs-gbar"/>':'').join('');
+  const lab=[0,Math.floor(n/2),n-1].map(i=>'<text x="'+x(i).toFixed(1)+'" y="11" text-anchor="'+(i===0?'start':i===n-1?'end':'middle')+'" class="qs-gtxt">'+hour(rs[i].t)+' · '+num(rs[i].temp)+'°</text>').join('');
+  return '<svg class="qs-gstrip" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+X('Θερμοκρασία και βροχή 24 ωρών','24-hour temperature and rain')+'"><path d="'+line+'" class="qs-gline"/>'+bars+lab+'</svg>';})();
+ const glance='<section class="qs-hero"><div class="qs-hero-main"><div class="qs-hero-temp">'+(fin(w.temp)?num(Math.round(w.temp)):'—')+'<span>°</span></div><div class="qs-hero-side"><b>'+esc(verdict)+'</b><span>'+
+  (fin(hi)&&fin(lo)?X('Σήμερα ','Today ')+num(hi)+'° / '+num(lo)+'°':'')+(feels!=null?' · '+X('αίσθηση ','feels ')+num(Math.round(feels))+'°':'')+'</span></div></div>'+strip+
+  '<div class="qs-hero-chips"><span><i>☂</i>'+esc(fin(popMax)?pct(popMax):'—')+'<small>'+X('βροχή 6ω','rain 6h')+'</small></span><span><i>👕</i>'+esc(wear)+'</span><span><i>☀</i>'+esc(uvTxt)+'</span><span><i>≈</i>'+esc(wind!=null?num(wind)+' km/h':'—')+'<small>'+X('άνεμος','wind')+'</small></span></div></section>';
  const screens=[
   ()=>headline(live.kind==='rain'?'🌧️':live.kind==='snow'?'🌨️':'📍',liveText,nearest)+
     '<div class="qs-tiles">'+
@@ -80,7 +97,7 @@ function render(data={},screen=0,lang='el'){
     tile('sun',X('Ειδήσεις καιρού','Weather news'),fin(data.news)?num(data.news):'—',X('Διαθέσιμες ειδήσεις','Loaded articles'),'news')+
     '</div>'+links([['≋',X('Μοντέλα','Models'),'models'],['✳',X('Ακρίβεια','Accuracy'),'lab'],['¶',X('Ειδήσεις','News'),'news'],['⊞',X('Πόλεις','Cities'),'cities'],['📍',X('Σταθμοί','Stations'),'stations'],['◷',X('Όλες οι ώρες','Full hourly'),'hourly']])
  ];
- return '<section id="mono-quick" class="qs" aria-label="'+X('Ο καιρός σε τέσσερις οθόνες','Weather in four screens')+'">'+
+ return '<section id="mono-quick" class="qs" aria-label="'+X('Ο καιρός σε τέσσερις οθόνες','Weather in four screens')+'">'+glance+
  '<div class="qs-progress"><span>MONO / SNAPSHOTS</span><b>'+(index+1)+' / 4</b></div>'+
  '<div class="qs-tabs" role="tablist" aria-label="'+X('Οθόνες','Screens')+'">'+tabs.map((tab,i)=>
  '<button type="button" role="tab" aria-selected="'+(index===i)+'" aria-controls="qs-panel" class="'+(index===i?'selected':'')+'" data-action="quickScreen" data-index="'+i+'"><span>'+tab[0]+'</span><b>'+tab[1]+'</b></button>').join('')+'</div>'+
