@@ -2094,7 +2094,7 @@ function radarPage(){
  '<button type="button" class="pm-tracks-toggle" id="pmTracks" data-action="pmTracks" aria-pressed="'+radar.tracksEnabled+'"><span class="pm-path-sign">➤</span>'+X('Πορεία φαινομένων','Weather movement')+'</button>'+
  '<button type="button" class="chip" data-action="radarHome">'+X('⌖ Κέντρο','⌖ Center')+'</button>'+
  '<button type="button" class="chip" id="pmStyle" data-action="pmStyle">▧ '+X('Δρόμοι','Streets')+'</button>'+'<button type="button" class="chip" data-action="pmReload">↻</button></div>'+
- '<div class="pm-highlights" id="pmHighlights" aria-live="polite">'+X('Φόρτωση φαινομένων στον χάρτη…','Loading weather across the map…')+'</div>'+ '<section class="pm-outlook" id="pmOutlook" aria-live="polite"></section><div class="pm-trajectory-status" id="pmTrajInfo" role="status">'+X('Ανάλυση πορείας και άφιξης φαινομένων…','Analysing movement and arrival…')+'</div>'+ '<div class="pm-overhead-hint" id="pmModelState" role="status">'+X('Πρόγνωση πάνω στον χάρτη · όχι ραντάρ','Forecast mapped over land · not radar')+'</div>'+ '<div class="pm-colors" id="pmColors"><span>0,1</span><i></i><span>20+ mm/h</span></div>'+ '<div class="pm-flegend" id="pmLegend"><span><i class="pm-key pm-k-light"></i>'+X('Ασθενής βροχή','Light rain')+'</span><span><i class="pm-key pm-k-rain"></i>'+X('Βροχή','Rain')+'</span><span><i class="pm-key pm-k-heavy"></i>'+X('Ισχυρή','Heavy')+'</span><span><i class="pm-key pm-k-storm"></i>'+X('Καταιγίδα','Storm')+'</span><span><i class="pm-key pm-k-snow"></i>'+X('Χιόνι','Snow')+'</span></div>'+
+ '<div class="pm-highlights" id="pmHighlights" aria-live="polite">'+X('Φόρτωση φαινομένων στον χάρτη…','Loading weather across the map…')+'</div>'+ '<nav class="pm-times" id="pmTimes" aria-label="'+X('Ώρες πρόγνωσης','Forecast hours')+'"></nav><section class="pm-outlook" id="pmOutlook" aria-live="polite"></section><div class="pm-trajectory-status" id="pmTrajInfo" role="status">'+X('Ανάλυση πορείας και άφιξης φαινομένων…','Analysing movement and arrival…')+'</div>'+ '<div class="pm-overhead-hint" id="pmModelState" role="status">'+X('Πρόγνωση πάνω στον χάρτη · όχι ραντάρ','Forecast mapped over land · not radar')+'</div>'+ '<div class="pm-colors" id="pmColors"><span>0,2</span><i></i><span>20+ mm/h</span><div class="pm-ticks" aria-hidden="true"><span>0,2</span><span>1</span><span>2</span><span>5</span><span>10</span><span>20</span></div></div>'+ '<div class="pm-flegend" id="pmLegend"><span><i class="pm-key pm-k-light"></i>'+X('Ασθενής βροχή','Light rain')+'</span><span><i class="pm-key pm-k-rain"></i>'+X('Βροχή','Rain')+'</span><span><i class="pm-key pm-k-heavy"></i>'+X('Ισχυρή','Heavy')+'</span><span><i class="pm-key pm-k-storm"></i>'+X('Καταιγίδα','Storm')+'</span><span><i class="pm-key pm-k-snow"></i>'+X('Χιόνι','Snow')+'</span></div>'+
  '<p class="pm-map-note" id="pmNote">'+X('Χρωματιστές ζώνες = ωριαία χωρική πρόγνωση βροχής, χιονιού και καταιγίδων σε υπολογιστικό πλέγμα. Η κίνηση προκύπτει από διαδοχικές ωριαίες προβλέψεις. Όχι εικόνα πραγματικού ραντάρ ή ακριβής πορεία κάθε καταιγίδας.','Coloured areas = spatial precipitation model estimates from a forecast grid. Motion interpolates successive hourly model frames; this is not observed radar or a precise tracked storm path.')+'</p>'+
  '</div><div class="radar-info"><div class="card"><div class="radar-info-title">'+X('Πόλεις στον χάρτη','Cities on the map')+'</div><p>'+X('Αθήνα, Θεσσαλονίκη, Πάτρα, Λάρισα, Ηράκλειο και άλλες μεγάλες πόλεις. Με μεγέθυνση εμφανίζονται περισσότερες.','Athens, Thessaloniki, Patras, Larissa, Heraklion and other major cities. Zoom in for more.')+'</p></div>'+
  '<div class="card"><div class="radar-info-title">'+X('Μελλοντικά φαινόμενα','Future phenomena')+'</div><p>'+X('Σύρε την ώρα ή πάτησε +6ω / +24ω. Τα εικονίδια δείχνουν ένταση βροχής, χιόνι και καταιγίδες — χωρίς σύμβολα απλής συννεφιάς.','Drag the timeline or select +6h / +24h. Icons show rain intensity, snow and storms, never plain clouds.')+'</p></div>'+
@@ -2166,7 +2166,7 @@ function syncRadarMode(){
   if(!map)return;
   const future=radar.mode==='future';
   const toggle=(sel,on)=>{const el=$(sel);if(el)el.classList.toggle('hidden',!on);};
-  toggle('#futureRadarControls',future);toggle('#pmLegend',future);toggle('#pmNote',future);toggle('#pmColors',future);toggle('#pmModelState',future);toggle('#pmHighlights',future);toggle('#pmMapTop',future);toggle('#pmTrajInfo',future);toggle('#pmOutlook',future);
+  toggle('#futureRadarControls',future);toggle('#pmLegend',future);toggle('#pmNote',future);toggle('#pmColors',future);toggle('#pmModelState',future);toggle('#pmHighlights',future);toggle('#pmMapTop',future);toggle('#pmTrajInfo',future);toggle('#pmOutlook',future);toggle('#pmTimes',future);
   toggle('#realRadarControls',!future);toggle('#realRadarLegend',!future);
   document.querySelectorAll('[data-action="radarMode"]').forEach(b=>{
     const on=b.dataset.v===radar.mode;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));
@@ -2292,6 +2292,24 @@ function drawPhenomena(animate=false){
    marker.bindPopup('<div class="pm-popup"><strong>'+phrase+'</strong><p>'+val+' · '+phenomenaClock(t)+
      '</p><small>'+(el?'Εκτίμηση μοντέλου στο προγνωστικό πλέγμα. Δεν αποτελεί προειδοποίηση ή μέτρηση.':'Model-grid estimate, not an official alert or a measurement.')+'</small></div>');
   }
+ }
+ if(radar.fieldData&&radar.fieldLayer&&radar.fieldGrid){
+  const fr=radar.fieldLayer.getFrame(idx),g=radar.fieldGrid;let ns=0,nt=0;
+  if(fr)for(let k=0;k<g.points.length&&(ns<45||nt<30);k++){
+   if(!fr.valid[k])continue;const gp=g.points[k];if(!bounds.contains([gp.lat,gp.lon]))continue;
+   const isStorm=fr.storm[k]>.5&&fr.precip[k]>=.5,isSnow=fr.snow[k]>=.2&&fr.snow[k]*2>=fr.precip[k];
+   const kind=isStorm&&nt<30?'storm':isSnow&&ns<45?'snow':null;if(!kind)continue;kind==='storm'?nt++:ns++;
+   window.L.marker([gp.lat,gp.lon],{interactive:false,keyboard:false,zIndexOffset:600,icon:window.L.divIcon({className:'pm-glyph',html:'<span class="pm-glyph-'+kind+'">'+(kind==='storm'?'⚡':'❄')+'</span>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(layer);
+  }
+ }
+ const timesBox=$('#pmTimes');
+ if(timesBox){
+  const zone=tz(),dayF=new Intl.DateTimeFormat(el?'el-GR':'en-GB',{timeZone:zone,weekday:'long'}),keyF=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}),hrF=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const groups=[];let cur=null;
+  times.forEach((tm,i)=>{if(i%3!==0&&i!==idx)return;const key=keyF.format(new Date(tm));if(!cur||cur.key!==key){cur={key,label:groups.length===0?(el?'Σήμερα':'Today'):dayF.format(new Date(tm)),items:[]};groups.push(cur);}cur.items.push({i,label:hrF.format(new Date(tm))});});
+  timesBox.innerHTML=groups.map(gr=>'<div class="pm-times-day"><b>'+esc(gr.label)+'</b><div>'+gr.items.map(it=>'<button type="button" data-pmi="'+it.i+'" aria-pressed="'+(Math.abs(it.i-idx)<=1&&!(it.i!==idx&&gr.items.some(o=>o.i===idx))?'true':'false')+'">'+it.label+'</button>').join('')+'</div></div>').join('');
+  timesBox.onclick=e=>{const b=e.target.closest('[data-pmi]');if(b)selectPhenomenaHour(+b.dataset.pmi,true);};
+  timesBox.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({block:'nearest',inline:'center'});
  }
  const time=phenomenaClock(t);
  if(out)out.textContent=time;

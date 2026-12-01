@@ -24,7 +24,7 @@
 .pm-highlights small{font-size:11px;color:var(--sub);line-height:1.5}
 .pm-overhead-hint{font-size:10px;line-height:1.4;padding:9px 18px;margin:0;color:var(--sub)}
 .pm-colors{display:flex;align-items:center;gap:10px;margin:5px 18px}
-.pm-colors i{height:12px;border-radius:8px;background:linear-gradient(90deg,#258eff 0%,#16a9c9 22%,#3cca53 38%,#f5cb32 59%,#f18526 76%,#e24a4a 89%,#9d33bd 100%)}
+.pm-colors i{height:14px;border-radius:8px;flex:1;background:linear-gradient(90deg,#b9d9fb 0%,#8bbcf6 20%,#5b9bf0 40%,#8a63e8 60%,#d04bd0 80%,#f2475a 100%)}
 .pm-colors span{font-size:10px;white-space:nowrap;font-weight:750;color:var(--sub)}
 .pm-flegend{padding:8px 18px;gap:8px 16px}
 .pm-flegend span{display:inline-flex;gap:6px;align-items:center;white-space:nowrap;font-weight:650;font-size:11px}
@@ -72,3 +72,15 @@
  .pm-weather-event{padding:6px 8px 6px 6px;gap:6px;border-radius:11px;max-width:128px;min-width:0}
  .pm-weather-event>span{font-size:20px}.pm-weather-event b{font-size:9px}.pm-weather-event small{font-size:10px}
 }
+
+/* Okairos-style legend ticks, hour list and glyphs */
+.pm-colors{flex-wrap:wrap}.pm-ticks{flex:1 1 100%;display:flex;justify-content:space-between;margin-top:-2px}.pm-ticks span{font-size:10px;font-weight:700;color:var(--sub)}
+.pm-times{display:flex;gap:14px;overflow-x:auto;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line);scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.pm-times-day{flex:0 0 auto;display:grid;gap:5px}.pm-times-day>b{font-size:11px;font-weight:800;color:var(--ink);text-transform:capitalize}
+.pm-times-day>div{display:flex;gap:4px}
+.pm-times-day button{min-height:34px;min-width:50px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:#0a5fb4;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.pm-times-day button[aria-pressed=true]{background:#0a5fb4;border-color:#0a5fb4;color:#fff}
+.pm-glyph{background:none!important;border:0!important;pointer-events:none}
+.pm-glyph span{display:block;width:22px;height:22px;line-height:22px;text-align:center;font-size:16px;color:#fff;text-shadow:0 0 3px rgba(10,40,90,.85),0 0 6px rgba(10,40,90,.6)}
+.pm-glyph-storm{color:#ffd23f!important}
+@media(max-width:700px){.pm-times{padding:8px 12px;gap:10px}}

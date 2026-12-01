@@ -9,9 +9,9 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
 function makeGrid(city){
  const greek=city?.cc==='GR'||(city?.lat>=34.4&&city?.lat<=41.8&&city?.lon>=19&&city?.lon<=29.7);
- const step=.85,latMin=greek?34.0:clamp(+city.lat-4.6,-79,79),
+ const step=greek?.5:.85,latMin=greek?34.0:clamp(+city.lat-4.6,-79,79),
   lonMin=greek?18.1:clamp(+city.lon-5.8,-174,169);
- const rows=greek?11:12,cols=greek?16:15;
+ const rows=greek?17:12,cols=greek?24:15;
  const pts=[];
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
   pts.push({lat:+(latMin+r*step).toFixed(4),lon:+(lonMin+c*step).toFixed(4),row:r,col:c,name:'',nameEn:'',rank:99});
@@ -37,7 +37,7 @@ function interpolate(grid,frame,lat,lon){
  const fy=(lat-grid.latMin)/grid.latStep,fx=(lon-grid.lonMin)/grid.lonStep;
  if(fy<0||fx<0||fy>grid.rows-1||fx>grid.cols-1)return null;
  const y=Math.min(Math.floor(fy),grid.rows-2),x=Math.min(Math.floor(fx),grid.cols-2),
-  u=clamp(fx-x,0,1),v=clamp(fy-y,0,1);
+  u0=clamp(fx-x,0,1),v0=clamp(fy-y,0,1),u=u0*u0*(3-2*u0),v=v0*v0*(3-2*v0);
  const idx=[y*grid.cols+x,y*grid.cols+x+1,(y+1)*grid.cols+x,(y+1)*grid.cols+x+1];
  const weights=[(1-u)*(1-v),u*(1-v),(1-u)*v,u*v];
  let seen=0,w=0,p=0,s=0,th=0;
@@ -53,11 +53,10 @@ function interpolate(grid,frame,lat,lon){
 /* Meteorological visual language: blue light, green moderate, yellow/orange strong,
  * red extreme, violet lightning, icy blue snow. Strong enough to read on light maps. */
 const ramps=[
- [0.12,[30,137,247,0]],[.24,[27,134,252,118]],
- [.65,[17,142,247,176]],[1.5,[18,176,164,188]],
- [3.0,[68,196,78,204]],[5.0,[238,199,27,214]],
- [8.0,[250,134,28,225]],[13.0,[238,67,62,237]],
- [21.0,[175,47,144,245]]
+ [0.12,[185,217,251,0]],[.2,[185,217,251,150]],
+ [1,[139,188,246,186]],[2,[91,155,240,206]],
+ [5,[138,99,232,221]],[10,[208,75,208,233]],
+ [20,[242,71,90,243]]
 ];
 function rgba(sample){
  if(!sample)return [0,0,0,0];
