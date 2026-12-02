@@ -34,6 +34,11 @@ jobs:
           key: alerts-state-${{ github.run_id }}
           restore-keys: alerts-state-
 
+      - name: Install image renderer (optional; falls back to text)
+        continue-on-error: true
+        working-directory: alerts
+        run: npm install --no-save --no-package-lock --no-audit --no-fund sharp
+
       - name: Check forecast and send Telegram messages
         run: node alerts/monitor.mjs
         env:

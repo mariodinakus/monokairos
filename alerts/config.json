@@ -77,5 +77,20 @@
     "dayMm": 20,
     "gust": 62
   },
-  "allowNewSubscribers": false
+  "allowNewSubscribers": false,
+  "outlook": {
+    "days": 14,
+    "startDay": 3,
+    "models": [
+      "ecmwf_ifs025",
+      "gfs_seamless"
+    ],
+    "heavyMm": 15,
+    "gust": 62,
+    "frostTmin": -3,
+    "heatTmax": 35,
+    "mmDelta": 10,
+    "tempDelta": 5,
+    "cooldownHours": 12
+  }
 }
