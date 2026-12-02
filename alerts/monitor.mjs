@@ -98,7 +98,9 @@ async function loadLocation(L) {
   }
   let warnings = [];
   if (L.meteoalarm) try { warnings = parseWarnings(await getJSON(`https://feeds.meteoalarm.org/api/v1/warnings/feeds-${L.meteoalarm}`, 2), L); } catch (e) { log('⚠ meteoalarm:', e.message); }
-  return analyse(L, main, models, warnings);
+  const A = analyse(L, main, models, warnings);
+  try { A.far = await loadFar(L); } catch (e) { log('⚠ outlook:', e.message); }
+  return A;
 }
 function parseWarnings(d, L) {
   const out = [], areas = (L.warnAreas || []).map(a => a.toLowerCase());
@@ -168,9 +170,7 @@ function analyse(L, W, models, warnings) {
   }
   let nowRate = null;
   if (M15) { const j = M15.t.findIndex(t => t > NOW); const v = [M15.p[j - 1], M15.p[j]].filter(fin); if (v.length) nowRate = Math.max(...v) * 4; }
-  let far = null;
-  try { far = await loadFar(L); } catch (e) { log('⚠ outlook:', e.message); }
-  return { L, far, key: L.name, rows, fut, episodes, dayStats, modelDays, ids, current: W.current, nowRate, warnings };
+  return { L, key: L.name, rows, fut, episodes, dayStats, modelDays, ids, current: W.current, nowRate, warnings };
 }
 
 /* ------------------------------------------------------------------ message builders */
