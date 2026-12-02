@@ -279,7 +279,7 @@ function rules(A) {
   // 5. morning summary + evening outlook
   const hr = lhour(NOW), dayTag = TODAY;
   if (hr >= CFG.dailySummaryHour && hr < CFG.dailySummaryHour + 2 && S.day[`am:${key}`] !== dayTag) {
-    out.push({ tag: `am:${key}:${dayTag}`, text: [`☀️ <b>Καλημέρα! ${esc(A.L.name)}</b>`, statusText(A).split('\n').slice(1).join('\n'), '', ...Object.keys(A.dayStats).slice(0, 2).flatMap(k => [dayText(A, k), '']), '', link(A, 'now')].join('\n') });
+    out.push({ tag: `am:${key}:${dayTag}`, card: true, caption: `☀️ <b>Καλημέρα! ${esc(A.L.name)}</b>`, text: [`☀️ <b>Καλημέρα! ${esc(A.L.name)}</b>`, statusText(A).split('\n').slice(1).join('\n'), '', ...Object.keys(A.dayStats).slice(0, 2).flatMap(k => [dayText(A, k), '']), '', link(A, 'now')].join('\n') });
   }
   if (hr >= CFG.eveningOutlookHour && hr < CFG.eveningOutlookHour + 2 && S.day[`pm:${key}`] !== dayTag) {
     const k = Object.keys(A.dayStats)[1];
@@ -307,6 +307,39 @@ async function send(chat, text, opts = {}) {
   const response = await tg('sendMessage', { chat_id: chat, text: body, parse_mode: 'HTML', disable_web_page_preview: true, disable_notification: !!opts.silent, reply_markup });
   if (response?.ok) { outbox.push(text); return true; }
   return false;
+}
+/* ------------------------------------------------------------------ weather card (image) */
+const kindOf = c => (c === 0 ? 'sun' : c <= 2 ? 'part' : c === 3 ? 'cloud' : c === 45 || c === 48 ? 'fog' : c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : 'cloud');
+function cardView(A) {
+  const c = A.current || {}, e0 = A.episodes[0], hr = lhour(NOW);
+  let status;
+  if (fin(A.nowRate) && A.nowRate >= 0.2) status = { title: 'Βρέχει τώρα', sub: `${WORD[level(A.nowRate)]} · ~${mm(A.nowRate)} mm/ώρα${e0 && e0.start <= NOW ? ` · σταματά ${hm(e0.end)}` : ''}` };
+  else if (e0 && e0.start - NOW <= 24 * H) status = { title: `Βροχή σε ${inTxt(e0.start - NOW)}`, sub: `${hm(e0.start)}–${hm(e0.end)} · ~${mm(e0.mm)} mm · ${pct(e0.pmax)}` };
+  else if (e0) status = { title: 'Χωρίς βροχή 24 ώρες', sub: `η επόμενη ${at(e0.start)}` };
+  else status = { title: 'Χωρίς βροχή', sub: 'τις επόμενες 3 ημέρες' };
+  const days = Object.keys(A.dayStats).slice(0, 3).map(k => {
+    const D = A.dayStats[k], wet = D.mm >= 0.5 || D.prob >= 0.4;
+    return { label: dayLabelKey(k), hi: deg(D.tmax), lo: deg(D.tmin), kind: D.storm ? 'storm' : wet ? 'rain' : 'sun', rain: wet ? `${pct(D.prob)} · ~${mm(D.mm)} mm` : 'χωρίς βροχή' };
+  });
+  return { place: A.L.name, time: hm(NOW), temp: deg(c.temperature_2m), cond: WMO[c.weather_code] || '', kind: kindOf(c.weather_code), night: hr < 7 || hr >= 19, wind: num(c.wind_speed_10m), gust: num(c.wind_gusts_10m), status, days };
+}
+let renderCard = null;
+async function sendCard(chat, A, caption, opts = {}) {
+  if (DRY) return false;
+  try {
+    renderCard ||= (await import('./card.mjs')).renderCard;
+    const png = await renderCard(cardView(A));
+    const form = new FormData();
+    form.append('chat_id', String(chat));
+    form.append('photo', new Blob([png], { type: 'image/png' }), 'mono.png');
+    if (caption) { form.append('caption', caption); form.append('parse_mode', 'HTML'); }
+    if (opts.silent) form.append('disable_notification', 'true');
+    form.append('reply_markup', JSON.stringify({ inline_keyboard: [[{ text: '🔗 Άνοιγμα στο MONO', url: `${CFG.site}/#${opts.page || 'now'}` }]] }));
+    const r = await fetch(`https://api.telegram.org/bot${TOKEN}/sendPhoto`, { method: 'POST', body: form, signal: AbortSignal.timeout(30000) });
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) { log(`⚠ telegram sendPhoto: ${j.description || r.status}`); return false; }
+    outbox.push(`[κάρτα καιρού] ${caption || ''}`); return true;
+  } catch (e) { log(`⚠ weather card unavailable (${e.message}); sending text`); return false; }
 }
 const chats = () => (FIXED.length ? FIXED : S.chats).filter(id => !S.stopped[String(id)]);
 const allowed = id => (FIXED.length ? FIXED.includes(String(id)) : S.chats.includes(String(id)) || CFG.allowNewSubscribers || !S.chats.length);
@@ -337,7 +370,7 @@ if (!DRY) {
     if (!allowed(id) || !(FIXED.includes(id) || S.chats.includes(id))) continue;
     if (cmd === '/stop') { S.stopped[id] = true; S.chats = S.chats.filter(c => c !== id); await send(id, 'Οι ειδοποιήσεις σταμάτησαν. Στείλε /start για να ξαναρχίσουν.'); continue; }
     for (const A of results) {
-      if (cmd === '/now' || cmd === '/tora') await send(id, `${statusText(A)}\n\n${Object.keys(A.dayStats).slice(0, 2).map(k => dayText(A, k)).join('\n\n')}\n${link(A, 'now')}`);
+      if (cmd === '/now' || cmd === '/tora') { if (!(await sendCard(id, A, ''))) await send(id, `${statusText(A)}\n\n${Object.keys(A.dayStats).slice(0, 2).map(k => dayText(A, k)).join('\n\n')}\n${link(A, 'now')}`); }
       else if (cmd === '/rain' || cmd === '/vroxi') await send(id, rainText(A));
       else if (cmd === '/tomorrow' || cmd === '/avrio') { const k = Object.keys(A.dayStats)[1]; await send(id, `${dayText(A, k)}\n${A.episodes.filter(e => dkey(e.start) === k).map(e => `🌧 ${at(e.start)} → ${at(e.end)} · ~${mm(e.mm)} mm · ${pct(e.pmax)}`).join('\n')}`); }
       else if (cmd === '/models' || cmd === '/montela') await send(id, modelsText(A));
@@ -349,12 +382,12 @@ if (!DRY) {
 const silent = quiet();
 for (const A of results) {
   const msgs = rules(A);
-  if (TEST) msgs.unshift({ tag: `test:${NOW}`, text: `✅ <b>Δοκιμή MONO → Telegram</b>\n${statusText(A)}\n\n${Object.keys(A.dayStats).slice(0, 3).map(k => dayText(A, k)).join('\n\n')}` });
+  if (TEST) msgs.unshift({ tag: `test:${NOW}`, card: true, caption: '✅ <b>Δοκιμή MONO → Telegram</b>', text: `✅ <b>Δοκιμή MONO → Telegram</b>\n${statusText(A)}\n\n${Object.keys(A.dayStats).slice(0, 3).map(k => dayText(A, k)).join('\n\n')}` });
   if (!chats().length && !DRY) { log('✗ no subscribed chat — send /start to the bot from Telegram, or set TELEGRAM_CHAT_ID'); process.exitCode = 1; continue; }
   for (const m of msgs) {
     let delivered = !DRY;
     for (const c of DRY ? ['dry-run'] : chats()) {
-      const ok = await send(c, m.text, { silent: silent && !m.loud });
+      const ok = (m.card && await sendCard(c, A, m.caption, { silent: silent && !m.loud })) || await send(c, m.text, { silent: silent && !m.loud });
       delivered = delivered && ok;
     }
     if (delivered) {
