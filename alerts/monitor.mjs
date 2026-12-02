@@ -168,7 +168,9 @@ function analyse(L, W, models, warnings) {
   }
   let nowRate = null;
   if (M15) { const j = M15.t.findIndex(t => t > NOW); const v = [M15.p[j - 1], M15.p[j]].filter(fin); if (v.length) nowRate = Math.max(...v) * 4; }
-  return { L, key: L.name, rows, fut, episodes, dayStats, modelDays, ids, current: W.current, nowRate, warnings };
+  let far = null;
+  try { far = await loadFar(L); } catch (e) { log('⚠ outlook:', e.message); }
+  return { L, far, key: L.name, rows, fut, episodes, dayStats, modelDays, ids, current: W.current, nowRate, warnings };
 }
 
 /* ------------------------------------------------------------------ message builders */
@@ -212,6 +214,50 @@ function modelsText(A) {
   for (const id of A.ids) lines.push(`<code>${(name[id] || id).slice(0, 12).padEnd(13)}${ks.map(k => { const m = A.modelDays[k]?.[id]; return (m ? `${mm(m.mm)}/${deg(m.tmax)}` : '—').padStart(11); }).join('')}</code>`);
   lines.push('', ...ks.flatMap(k => [dayText(A, k), '']), '', link(A, 'models'));
   return lines.join('\n');
+}
+
+/* ------------------------------------------------------------------ long-range outlook */
+async function loadFar(L) {
+  const O = CFG.outlook; if (!O) return null;
+  const d = await getJSON(`${OM}?${qs({ latitude: L.lat, longitude: L.lon, timezone: TZ, forecast_days: O.days, models: O.models.join(','), daily: 'precipitation_sum,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max' })}`);
+  const D = d.daily, out = {};
+  const avg = (name, i) => { const v = O.models.map(m => D[`${name}_${m}`]?.[i] ?? (O.models.length === 1 ? D[name]?.[i] : null)).filter(fin); return v.length ? { mean: v.reduce((a, b) => a + b, 0) / v.length, min: Math.min(...v), max: Math.max(...v), n: v.length } : null; };
+  (D.time || []).forEach((k, i) => {
+    const mmv = avg('precipitation_sum', i), hi = avg('temperature_2m_max', i), lo = avg('temperature_2m_min', i), g = avg('wind_gusts_10m_max', i);
+    if (mmv && hi && lo) out[k] = { mm: mmv.mean, mmMin: mmv.min, hi: hi.mean, lo: lo.mean, gust: g ? g.max : 0 };
+  });
+  return out;
+}
+function farRules(A) {
+  const O = CFG.outlook, far = A.far; if (!O || !far) return [];
+  const out = [], key = A.key, base = ((S.far ||= {})[key] ||= {});
+  for (const k of Object.keys(base)) if (k < TODAY) delete base[k];
+  const first = Date.parse(TODAY) + O.startDay * 86400e3;
+  const keys = Object.keys(far).filter(k => Date.parse(k) >= first).sort();
+  const events = [], changes = [];
+  for (const k of keys) {
+    const d = far[k], lbl = `${dayLabelKey(k)} ${k.slice(8)}/${k.slice(5, 7)}`;
+    const ev = [];
+    if (d.mm >= O.heavyMm && d.mmMin >= O.heavyMm / 2) ev.push(`🌊 πολλή βροχή ~${mm(d.mm)} mm`);
+    if (d.gust >= O.gust) ev.push(`💨 ριπές έως ${num(d.gust)} km/h`);
+    if (d.lo <= O.frostTmin) ev.push(`🥶 παγετός ${deg(d.lo)}`);
+    if (d.hi >= O.heatTmax) ev.push(`🔥 καύσωνας ${deg(d.hi)}`);
+    if (ev.length && !wasSent(`far:${key}:${k}:${ev.length}:${ev[0].slice(0, 2)}`)) events.push({ k, tag: `far:${key}:${k}:${ev.length}:${ev[0].slice(0, 2)}`, text: `• <b>${lbl}</b>: ${ev.join(' · ')}` });
+    const b = base[k];
+    if (!b) { base[k] = { mm: d.mm, hi: d.hi, lo: d.lo }; continue; }
+    const p = [];
+    if (Math.abs(d.mm - b.mm) >= O.mmDelta && Math.abs(d.mm - b.mm) >= 0.5 * Math.max(d.mm, b.mm)) p.push(`βροχή <b>~${mm(d.mm)} mm</b> (ήταν ${mm(b.mm)})`);
+    if (Math.abs(d.hi - b.hi) >= O.tempDelta) p.push(`μέγιστη <b>${deg(d.hi)}</b> (ήταν ${deg(b.hi)})`);
+    if (Math.abs(d.lo - b.lo) >= O.tempDelta) p.push(`ελάχιστη <b>${deg(d.lo)}</b> (ήταν ${deg(b.lo)})`);
+    if (p.length) changes.push({ k, text: `• <b>${lbl}</b>: ${p.join(' · ')}` });
+  }
+  const note = '<i>Οι προβλέψεις σε βάθος χρόνου αλλάζουν συχνά — ενημερωτικά.</i>';
+  if (events.length) out.push({ tag: events[0].tag, extra: events.map(e => e.tag), loud: true, text: [`🔭 <b>${esc(A.L.name)}: έντονο φαινόμενο στον ορίζοντα</b>`, SEP, ...events.map(e => e.text), '', note, link(A, 'now')].join('\n') });
+  if (changes.length && !wasSent(`farchg:${key}`, O.cooldownHours * H)) {
+    for (const c of changes) base[c.k] = { mm: far[c.k].mm, hi: far[c.k].hi, lo: far[c.k].lo };
+    out.push({ tag: `farchg:${key}`, text: [`🔭 <b>${esc(A.L.name)}: άλλαξε η πρόγνωση σε βάθος χρόνου</b>`, SEP, ...changes.slice(0, 6).map(c => c.text), ...(changes.length > 6 ? [`(+${changes.length - 6} ακόμη μέρες)`] : []), '', note, link(A, 'now')].join('\n') });
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ alert rules */
@@ -285,6 +331,7 @@ function rules(A) {
     const k = Object.keys(A.dayStats)[1];
     if (k) out.push({ tag: `pm:${key}:${dayTag}`, text: [`🌙 <b>${esc(A.L.name)} — αύριο</b>`, dayText(A, k), ...A.episodes.filter(e => dkey(e.start) === k || dkey(e.end) === k).slice(0, 2).map(e => `🌧 ${at(e.start)} → ${at(e.end)} · ~${mm(e.mm)} mm · ${pct(e.pmax)}`), link(A, 'now')].join('\n') });
   }
+  out.push(...farRules(A));
   return out;
 }
 
@@ -391,7 +438,7 @@ for (const A of results) {
       delivered = delivered && ok;
     }
     if (delivered) {
-      mark(m.tag);
+      mark(m.tag); for (const t of m.extra || []) mark(t);
       if (m.tag.startsWith('am:')) S.day[`am:${A.key}`] = TODAY;
       if (m.tag.startsWith('pm:')) S.day[`pm:${A.key}`] = TODAY;
     } else if (!DRY) { log(`✗ alert ${m.tag} was not delivered; will retry next run`); process.exitCode = 1; }
