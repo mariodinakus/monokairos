@@ -4,6 +4,7 @@
  * Each route module stays a plain (req, res) handler in lib/routes/. */
 'use strict';
 const ROUTES = {
+  'alerts-tick': () => require('../lib/routes/alerts-tick.js'),
   'atmosphere': () => require('../lib/routes/atmosphere.js'),
   'cosmic-events': () => require('../lib/routes/cosmic-events.js'),
   'daily-risk': () => require('../lib/routes/daily-risk.js'),

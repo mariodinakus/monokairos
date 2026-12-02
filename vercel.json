@@ -3,6 +3,10 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/api/alerts-tick",
+      "destination": "/api/mono?route=alerts-tick"
+    },
+    {
       "source": "/api/atmosphere",
       "destination": "/api/mono?route=atmosphere"
     },
