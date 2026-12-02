@@ -62,6 +62,8 @@ const totalWord = v => (v < 1 ? 'ελάχιστη' : v < 5 ? 'λίγη βροχ�
 const dur = ms => { const h = Math.round(ms / H * 2) / 2; return h < 1 ? `${Math.round(ms / 60e3)}′` : `${num(h, h % 1 ? 1 : 0)} ${h === 1 ? 'ώρα' : 'ώρες'}`; };
 const inTxt = ms => { const m = Math.max(0, Math.round(ms / 60e3 / 15) * 15), h = Math.floor(m / 60), r = m % 60; return h ? `${h} ${h === 1 ? 'ώρα' : 'ώρες'}${r ? ` και ${r}′` : ''}` : `${r}′`; };
 const WMO = { 0: 'αίθριος', 1: 'κυρίως αίθριος', 2: 'λίγα σύννεφα', 3: 'συννεφιά', 45: 'ομίχλη', 48: 'παγωμένη ομίχλη', 51: 'ψιχάλα', 53: 'ψιχάλα', 55: 'πυκνή ψιχάλα', 61: 'ασθενής βροχή', 63: 'βροχή', 65: 'ισχυρή βροχή', 66: 'παγωμένη βροχή', 67: 'παγωμένη βροχή', 71: 'λίγο χιόνι', 73: 'χιόνι', 75: 'πυκνό χιόνι', 77: 'χιονόκοκκοι', 80: 'μπόρες', 81: 'μπόρες', 82: 'ισχυρές μπόρες', 85: 'χιονοπτώσεις', 86: 'ισχυρές χιονοπτώσεις', 95: 'καταιγίδα', 96: 'καταιγίδα με χαλάζι', 99: 'καταιγίδα με χαλάζι' };
+const SEP = '┄┄┄┄┄┄┄┄┄┄┄┄';
+const icon = c => (c === 0 ? '☀️' : c <= 2 ? '🌤' : c === 3 ? '☁️' : c === 45 || c === 48 ? '🌫' : c <= 57 ? '🌦' : c <= 67 ? '🌧' : c <= 77 ? '❄️' : c <= 82 ? '🌦' : c <= 86 ? '🌨' : c >= 95 ? '⛈' : '🌡');
 
 /* ------------------------------------------------------------------ network */
 async function getJSON(url, tries = 3) {
@@ -174,26 +176,29 @@ const link = (A, page = 'rain') => `<a href="${CFG.site}/#${page}">Άνοιγμ�
 function episodeLines(e) {
   const lv = level(e.peak.rate);
   return [
-    `Από <b>${at(e.start)}</b> έως <b>${at(e.end)}</b> (${dur(e.end - e.start)}).`,
-    `Πιθανότητα <b>${pct(e.pmax)}</b> (${probWord(e.pmax)}) · σύνολο <b>~${mm(e.mm)} mm</b>${e.hi - e.lo >= 0.5 ? ` (μοντέλα ${mm(e.lo)}–${mm(e.hi)} mm)` : ''} — ${totalWord(e.mm)}.`,
-    `Πιο έντονη γύρω στις ${hm(e.peak.t - 1800e3)}: <b>${WORD[lv]}</b>, ~${mm(e.peak.rate)} mm/ώρα${PLAIN[lv] ? ` (${PLAIN[lv]})` : ''}.`,
-    `${e.storm ? '⚡ Πιθανές καταιγίδες. ' : ''}Συμφωνούν ${e.agree}/${e.nModels} μοντέλα.`
+    `🕐 <b>${at(e.start)} → ${at(e.end)}</b> · ${dur(e.end - e.start)}`,
+    `💧 <b>~${mm(e.mm)} mm</b>${e.hi - e.lo >= 0.5 ? ` (${mm(e.lo)}–${mm(e.hi)})` : ''} · ${totalWord(e.mm)}`,
+    `🎯 Πιθανότητα <b>${pct(e.pmax)}</b> · ${probWord(e.pmax)}`,
+    `📈 Αιχμή ~${hm(e.peak.t - 1800e3)}: <b>${WORD[lv]}</b>, ~${mm(e.peak.rate)} mm/ώρα${PLAIN[lv] ? `\n      <i>${PLAIN[lv]}</i>` : ''}`,
+    `${e.storm ? '⚡ <b>Πιθανές καταιγίδες</b>\n' : ''}🤝 Συμφωνούν ${e.agree}/${e.nModels} μοντέλα`
   ];
 }
 function statusText(A) {
-  const c = A.current || {}, e0 = A.episodes[0], lines = [`📍 <b>${esc(A.L.name)}</b> · ${hm(NOW)}`];
-  lines.push(`Τώρα ${deg(c.temperature_2m)}, ${WMO[c.weather_code] || '—'} · άνεμος ${num(c.wind_speed_10m)} km/h (ριπές ${num(c.wind_gusts_10m)})`);
-  if (fin(A.nowRate) && A.nowRate >= 0.2) lines.push(`🌧 Βρέχει τώρα: ${WORD[level(A.nowRate)]} (~${mm(A.nowRate)} mm/ώρα).${e0 && e0.start <= NOW ? ` Σταματά περίπου ${at(e0.end)}.` : ''}`);
-  else if (e0 && e0.start - NOW <= 24 * H) lines.push(`☂ Βροχή σε ${inTxt(e0.start - NOW)} (${at(e0.start)}), μέχρι ${at(e0.end)} · ~${mm(e0.mm)} mm · ${pct(e0.pmax)}`);
-  else if (e0) lines.push(`☀ Χωρίς βροχή τις επόμενες 24 ώρες· η επόμενη φαίνεται ${at(e0.start)}.`);
-  else lines.push('☀ Χωρίς βροχή τις επόμενες 3 ημέρες.');
+  const c = A.current || {}, e0 = A.episodes[0], lines = [`📍 <b>${esc(A.L.name)}</b> · ${hm(NOW)}`, SEP];
+  lines.push(`${icon(c.weather_code)} <b>${deg(c.temperature_2m)}</b> · ${WMO[c.weather_code] || '—'}`);
+  lines.push(`💨 ${num(c.wind_speed_10m)} km/h · ριπές ${num(c.wind_gusts_10m)}`, '');
+  if (fin(A.nowRate) && A.nowRate >= 0.2) lines.push(`🌧 <b>Βρέχει τώρα</b> · ${WORD[level(A.nowRate)]} (~${mm(A.nowRate)} mm/ώρα)${e0 && e0.start <= NOW ? `\n⏱ Σταματά περίπου ${at(e0.end)}` : ''}`);
+  else if (e0 && e0.start - NOW <= 24 * H) lines.push(`☂ <b>Βροχή σε ${inTxt(e0.start - NOW)}</b> (${at(e0.start)} → ${at(e0.end)})\n💧 ~${mm(e0.mm)} mm · 🎯 ${pct(e0.pmax)}`);
+  else if (e0) lines.push(`☀️ Χωρίς βροχή τις επόμενες 24 ώρες\n🔜 Η επόμενη φαίνεται ${at(e0.start)}`);
+  else lines.push('☀️ Χωρίς βροχή τις επόμενες 3 ημέρες');
   return lines.join('\n');
 }
 function dayText(A, k) {
-  const D = A.dayStats[k]; if (!D) return `${dayLabelKey(k)}: —`;
+  const D = A.dayStats[k]; if (!D) return `<b>${dayLabelKey(k)}</b>: —`;
   const d = D.rest ? { ...D, ...D.rest } : D, label = D.rest ? `${dayLabelKey(k)} (από τώρα)` : dayLabelKey(k);
-  const rain = d.mm >= 0.5 || d.prob >= 0.4 ? `🌧 βροχή ${pct(d.prob)} · ~${mm(d.mm)} mm${D.rest ? '' : ` (${d.wetModels}/${d.nModels} μοντέλα)`}` : '☀ χωρίς ουσιαστική βροχή';
-  return `<b>${label}</b>: 🌡 ${deg(D.tmin)} → ${deg(D.tmax)} · ${rain}${d.gust >= 50 ? ` · 💨 ριπές ${num(d.gust)} km/h` : ''}${d.storm ? ' · ⚡ καταιγίδες' : ''}`;
+  const rain = d.mm >= 0.5 || d.prob >= 0.4 ? `🌧 ${pct(d.prob)} · ~${mm(d.mm)} mm${D.rest ? '' : ` · ${d.wetModels}/${d.nModels} μοντέλα`}` : '☀️ χωρίς ουσιαστική βροχή';
+  const extra = [d.gust >= 50 ? `💨 ριπές ${num(d.gust)} km/h` : '', d.storm ? '⚡ καταιγίδες' : ''].filter(Boolean);
+  return `📅 <b>${label}</b>\n      🌡 ${deg(D.tmin)} → ${deg(D.tmax)}\n      ${rain}${extra.length ? `\n      ${extra.join(' · ')}` : ''}`;
 }
 function rainText(A) {
   if (!A.episodes.length) return `☀ <b>${esc(A.L.name)}</b>: καμία βροχή στις επόμενες 72 ώρες.\n${link(A)}`;
@@ -205,7 +210,7 @@ function modelsText(A) {
   const lines = [`🧭 <b>${esc(A.L.name)} — τι λέει κάθε μοντέλο</b> (βροχή mm / μέγιστη)`];
   lines.push(`<code>${'μοντέλο'.padEnd(13)}${ks.map(k => dayLabelKey(k).slice(0, 6).padStart(11)).join('')}</code>`);
   for (const id of A.ids) lines.push(`<code>${(name[id] || id).slice(0, 12).padEnd(13)}${ks.map(k => { const m = A.modelDays[k]?.[id]; return (m ? `${mm(m.mm)}/${deg(m.tmax)}` : '—').padStart(11); }).join('')}</code>`);
-  lines.push('', ...ks.map(k => dayText(A, k)), '', link(A, 'models'));
+  lines.push('', ...ks.flatMap(k => [dayText(A, k), '']), '', link(A, 'models'));
   return lines.join('\n');
 }
 
@@ -256,7 +261,7 @@ function rules(A) {
     out.push({ tag: `chg:${key}`, text: [
       changes.length ? `🔄 <b>${esc(A.L.name)}: άλλαξε η πρόγνωση</b>` : `🧭 <b>${esc(A.L.name)}: νέα τρεξίματα μοντέλων</b>`,
       ...changes, ...(mchanges.length ? [changes.length ? '\n<b>Μοντέλα που άλλαξαν:</b>' : '', ...mchanges].filter(Boolean) : []),
-      '', ...ks.map(k => dayText(A, k)), '', link(A)].join('\n') });
+      '', ...ks.flatMap(k => [dayText(A, k), '']), '', link(A)].join('\n') });
   } else if (changes.length || mchanges.length) { /* inside cooldown: baselines already moved, the next message will carry the new picture */ }
   // 3. severe weather (next 2 days)
   for (const k of Object.keys(A.dayStats).slice(0, 2)) {
@@ -274,7 +279,7 @@ function rules(A) {
   // 5. morning summary + evening outlook
   const hr = lhour(NOW), dayTag = TODAY;
   if (hr >= CFG.dailySummaryHour && hr < CFG.dailySummaryHour + 2 && S.day[`am:${key}`] !== dayTag) {
-    out.push({ tag: `am:${key}:${dayTag}`, text: [`☀️ <b>Καλημέρα! ${esc(A.L.name)}</b>`, statusText(A).split('\n').slice(1).join('\n'), '', ...Object.keys(A.dayStats).slice(0, 2).map(k => dayText(A, k)), '', link(A, 'now')].join('\n') });
+    out.push({ tag: `am:${key}:${dayTag}`, text: [`☀️ <b>Καλημέρα! ${esc(A.L.name)}</b>`, statusText(A).split('\n').slice(1).join('\n'), '', ...Object.keys(A.dayStats).slice(0, 2).flatMap(k => [dayText(A, k), '']), '', link(A, 'now')].join('\n') });
   }
   if (hr >= CFG.eveningOutlookHour && hr < CFG.eveningOutlookHour + 2 && S.day[`pm:${key}`] !== dayTag) {
     const k = Object.keys(A.dayStats)[1];
@@ -295,7 +300,11 @@ const quiet = () => { const [a, b] = CFG.quietHours || []; const h = lhour(NOW);
 const outbox = [];
 async function send(chat, text, opts = {}) {
   if (DRY) { outbox.push(text); return false; }
-  const response = await tg('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true, disable_notification: !!opts.silent });
+  // The trailing "Άνοιγμα στο MONO" link becomes a tappable button under the message.
+  const m = text.match(/\n*<a href="([^"]+)">([^<]+)<\/a>\s*$/);
+  const body = m ? text.slice(0, m.index) : text;
+  const reply_markup = m ? { inline_keyboard: [[{ text: `🔗 ${m[2]}`, url: m[1] }]] } : undefined;
+  const response = await tg('sendMessage', { chat_id: chat, text: body, parse_mode: 'HTML', disable_web_page_preview: true, disable_notification: !!opts.silent, reply_markup });
   if (response?.ok) { outbox.push(text); return true; }
   return false;
 }
@@ -328,7 +337,7 @@ if (!DRY) {
     if (!allowed(id) || !(FIXED.includes(id) || S.chats.includes(id))) continue;
     if (cmd === '/stop') { S.stopped[id] = true; S.chats = S.chats.filter(c => c !== id); await send(id, 'Οι ειδοποιήσεις σταμάτησαν. Στείλε /start για να ξαναρχίσουν.'); continue; }
     for (const A of results) {
-      if (cmd === '/now' || cmd === '/tora') await send(id, `${statusText(A)}\n\n${Object.keys(A.dayStats).slice(0, 2).map(k => dayText(A, k)).join('\n')}\n${link(A, 'now')}`);
+      if (cmd === '/now' || cmd === '/tora') await send(id, `${statusText(A)}\n\n${Object.keys(A.dayStats).slice(0, 2).map(k => dayText(A, k)).join('\n\n')}\n${link(A, 'now')}`);
       else if (cmd === '/rain' || cmd === '/vroxi') await send(id, rainText(A));
       else if (cmd === '/tomorrow' || cmd === '/avrio') { const k = Object.keys(A.dayStats)[1]; await send(id, `${dayText(A, k)}\n${A.episodes.filter(e => dkey(e.start) === k).map(e => `🌧 ${at(e.start)} → ${at(e.end)} · ~${mm(e.mm)} mm · ${pct(e.pmax)}`).join('\n')}`); }
       else if (cmd === '/models' || cmd === '/montela') await send(id, modelsText(A));
@@ -340,7 +349,7 @@ if (!DRY) {
 const silent = quiet();
 for (const A of results) {
   const msgs = rules(A);
-  if (TEST) msgs.unshift({ tag: `test:${NOW}`, text: `✅ <b>Δοκιμή MONO → Telegram</b>\n${statusText(A)}\n\n${Object.keys(A.dayStats).slice(0, 3).map(k => dayText(A, k)).join('\n')}` });
+  if (TEST) msgs.unshift({ tag: `test:${NOW}`, text: `✅ <b>Δοκιμή MONO → Telegram</b>\n${statusText(A)}\n\n${Object.keys(A.dayStats).slice(0, 3).map(k => dayText(A, k)).join('\n\n')}` });
   if (!chats().length && !DRY) { log('✗ no subscribed chat — send /start to the bot from Telegram, or set TELEGRAM_CHAT_ID'); process.exitCode = 1; continue; }
   for (const m of msgs) {
     let delivered = !DRY;
