@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* MONO Weather → Telegram alerts.
- * Runs in GitHub Actions every 15 minutes (see .github/workflows/telegram-alerts.yml). No dependencies (Node ≥ 20).
+ * Runs three times a day in GitHub Actions (see .github/workflows/telegram-alerts.yml). No dependencies (Node ≥ 20).
  *   • rain starting soon / rain that started unannounced
  *   • significant rain, temperature, wind, snow and storm forecast changes through the day after tomorrow
- *   • model changes (a model's new run moves its rain or temperature a lot)
+ *   • model changes as context for significant forecast changes
  *   • heavy rain, gales, thunderstorms; official Meteoalarm warnings
- *   • morning summary, evening outlook for tomorrow
+ *   • one morning summary
  *   • commands: /now /rain /tomorrow /models /help /start /stop
  * Secrets: TELEGRAM_BOT_TOKEN (required to send), TELEGRAM_CHAT_ID (optional; otherwise the first chat that sends /start).
  * Without a token it runs as a dry run and prints the messages it would send.
@@ -374,11 +374,11 @@ function rules(A) {
       updates.push(...dayM.map(m => m.onDelivered));
     }
   }
-  if ((changes.length || mchanges.length) && !wasSent(`chg:${key}`, C.cooldownHours * H)) {
+  if (changes.length && !wasSent(`chg:${key}`, C.cooldownHours * H)) {
     const ks = Object.keys(A.dayStats).slice(0, 3);
     out.push({ tag: `chg:${key}`, onDelivered: () => updates.forEach(update => update()), text: [
-      changes.length ? `🔄 <b>${esc(A.L.name)}: άλλαξε η πρόγνωση</b>` : `🧭 <b>${esc(A.L.name)}: νέα τρεξίματα μοντέλων</b>`,
-      ...changes, ...(mchanges.length ? [changes.length ? '\n<b>Μοντέλα που άλλαξαν:</b>' : '', ...mchanges].filter(Boolean) : []),
+      `🔄 <b>${esc(A.L.name)}: άλλαξε η πρόγνωση</b>`,
+      ...changes, ...(mchanges.length ? ['\n<b>Μοντέλα που άλλαξαν:</b>', ...mchanges] : []),
       '', ...ks.flatMap(k => [dayText(A, k), '']), '', link(A)].join('\n') });
   }
   // 3. severe weather (next 2 days)
@@ -394,14 +394,10 @@ function rules(A) {
     const tag = `warn:${w.id}`; if (wasSent(tag)) continue;
     out.push({ tag, loud: w.color !== 'yellow', text: `⚠️ <b>${COLOR[w.color]} προειδοποίηση: ${esc(w.event)}</b>\n${esc(w.areas.slice(0, 4).join(', '))}\nΑπό ${at(w.on)} έως ${at(w.exp)}${w.desc ? `\n${esc(String(w.desc).slice(0, 300))}` : ''}\n(Meteoalarm / ΕΜΥ)` });
   }
-  // 5. morning summary + evening outlook
+  // 5. morning summary
   const hr = lhour(NOW), dayTag = TODAY;
   if (hr >= CFG.dailySummaryHour && hr < CFG.dailySummaryEndHour && S.day[`am:${key}`] !== dayTag) {
     out.push({ tag: `am:${key}:${dayTag}`, card: true, caption: `☀️ <b>Καλημέρα! ${esc(A.L.name)}</b>`, text: [`☀️ <b>Καλημέρα! ${esc(A.L.name)}</b>`, statusText(A).split('\n').slice(1).join('\n'), '', ...Object.keys(A.dayStats).slice(0, 2).flatMap(k => [dayText(A, k), '']), '', link(A, 'now')].join('\n') });
-  }
-  if (hr >= CFG.eveningOutlookHour && hr < CFG.eveningOutlookHour + 2 && S.day[`pm:${key}`] !== dayTag) {
-    const k = Object.keys(A.dayStats)[1];
-    if (k) out.push({ tag: `pm:${key}:${dayTag}`, text: [`🌙 <b>${esc(A.L.name)} — αύριο</b>`, dayText(A, k), ...A.episodes.filter(e => dkey(e.start) === k || dkey(e.end) === k).slice(0, 2).map(e => `🌧 ${at(e.start)} → ${at(e.end)} · ~${mm(e.mm)} mm · ${pct(e.pmax)}`), link(A, 'now')].join('\n') });
   }
   out.push(...farRules(A));
   return out;
@@ -467,7 +463,7 @@ async function sendCard(chat, A, caption, opts = {}) {
 }
 const chats = () => (FIXED.length ? FIXED : S.chats).filter(id => !S.stopped[String(id)]);
 const allowed = id => (FIXED.length ? FIXED.includes(String(id)) : S.chats.includes(String(id)) || CFG.allowNewSubscribers || !S.chats.length);
-const HELP = ['<b>MONO Weather</b> — ειδοποιήσεις για βροχή, αλλαγές πρόγνωσης και μοντέλων, προειδοποιήσεις.', '', '/now — καιρός τώρα και επόμενη βροχή', '/rain — βροχή επόμενες 72 ώρες', '/tomorrow — αύριο', '/models — τι λέει κάθε μοντέλο', '/stop — σταμάτα τις ειδοποιήσεις', '', 'Οι απαντήσεις έρχονται στον επόμενο έλεγχο (κάθε ~15 λεπτά).'].join('\n');
+const HELP = ['<b>MONO Weather</b> — ειδοποιήσεις για βροχή, σημαντικές αλλαγές πρόγνωσης και προειδοποιήσεις.', '', '/now — καιρός τώρα και επόμενη βροχή', '/rain — βροχή επόμενες 72 ώρες', '/tomorrow — αύριο', '/models — τι λέει κάθε μοντέλο', '/stop — σταμάτα τις ειδοποιήσεις', '', 'Το bot απαντά στον επόμενο προγραμματισμένο έλεγχο.'].join('\n');
 
 /* ------------------------------------------------------------------ main */
 const results = [];
@@ -518,7 +514,6 @@ for (const A of results) {
       mark(m.tag); for (const t of m.extra || []) mark(t);
       m.onDelivered?.();
       if (m.tag.startsWith('am:')) S.day[`am:${A.key}`] = TODAY;
-      if (m.tag.startsWith('pm:')) S.day[`pm:${A.key}`] = TODAY;
     } else if (!DRY) { log(`✗ alert ${m.tag} was not delivered; will retry next run`); process.exitCode = 1; }
   }
   if (!msgs.length) log(`· ${A.key}: nothing new to send`);

@@ -60,7 +60,6 @@
   ],
   "dailySummaryHour": 7,
   "dailySummaryEndHour": 12,
-  "eveningOutlookHour": 21,
   "rain": {
     "soonHours": 3,
     "minProb": 0.5,
