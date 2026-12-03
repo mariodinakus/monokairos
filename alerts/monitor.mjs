@@ -73,34 +73,66 @@ async function getJSON(url, tries = 3) {
     try {
       const r = await fetch(url, { signal: AbortSignal.timeout(25000), headers: { 'user-agent': 'MONO-Weather-alerts (github.com/mariodinakus/monokairos)' } });
       const body = await r.json().catch(() => null);
-      if (r.ok && !body?.error) return body;
+      if (r.ok && body && !body.error) return body;
       last = new Error(body?.reason || `HTTP ${r.status}`);
       if (r.status < 500 && r.status !== 429) break;
     } catch (e) { last = e; }
-    await new Promise(res => setTimeout(res, 2000 * 3 ** k));
+    if (k + 1 < tries) await new Promise(res => setTimeout(res, 2000 * 3 ** k));
   }
   throw last;
 }
 const qs = o => new URLSearchParams(o).toString();
 const OM = 'https://api.open-meteo.com/v1/forecast';
+async function getForecast(params, valid) {
+  const query = qs(params);
+  const sources = [
+    ['Open-Meteo', OM],
+    ['MONO proxy', new URL('/proxy/mono-forecast', CFG.site).href]
+  ];
+  const failures = [];
+  for (const [source, url] of sources) {
+    try {
+      const forecast = await getJSON(`${url}?${query}`, 1);
+      if (!valid(forecast)) throw new Error('incomplete forecast data');
+      if (failures.length) log(`ℹ using ${source} after ${failures.join('; ')}`);
+      return forecast;
+    } catch (e) {
+      const reason = e.cause?.code || e.message;
+      failures.push(`${source}: ${reason}`);
+    }
+  }
+  throw new Error(failures.join('; '));
+}
 
 async function loadLocation(L) {
   const base = { latitude: L.lat, longitude: L.lon, timezone: TZ, timeformat: 'unixtime', forecast_days: 4 };
-  const main = await getJSON(`${OM}?${qs({ ...base, current: 'temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m', hourly: 'precipitation,precipitation_probability,temperature_2m,weather_code,wind_gusts_10m', minutely_15: 'precipitation', forecast_minutely_15: 96, past_minutely_15: 4 })}`);
+  const main = await getForecast({
+    ...base,
+    current: 'temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m',
+    hourly: 'precipitation,precipitation_probability,temperature_2m,weather_code,wind_gusts_10m',
+    minutely_15: 'precipitation',
+    forecast_minutely_15: 96,
+    past_minutely_15: 4
+  }, d => d.hourly?.time?.length >= 24 && d.hourly.precipitation?.length === d.hourly.time.length);
+  const far = loadFar(L).catch(e => { log('⚠ outlook:', e.message); return null; });
   const ids = CFG.models.map(m => m[0]);
   const models = {};
   const take = (d, id, suffix) => { const h = d.hourly; const P = h[`precipitation${suffix}`], T = h[`temperature_2m${suffix}`], G = h[`wind_gusts_10m${suffix}`]; if (!P || P.filter(fin).length < 24) return; models[id] = { t: h.time.map(x => x * 1000), P, T, G }; };
+  const warningFeed = L.meteoalarm
+    ? getJSON(`https://feeds.meteoalarm.org/api/v1/warnings/feeds-${L.meteoalarm}`, 1)
+      .then(d => parseWarnings(d, L))
+      .catch(e => { log('⚠ meteoalarm:', e.message); return []; })
+    : [];
+  const hourly = 'precipitation,temperature_2m,wind_gusts_10m';
   try {
-    const d = await getJSON(`${OM}?${qs({ ...base, models: ids.join(','), hourly: 'precipitation,temperature_2m,wind_gusts_10m' })}`);
+    const d = await getForecast({ ...base, models: ids.join(','), hourly }, d => d.hourly?.time?.length >= 24);
     for (const id of ids) take(d, id, `_${id}`);
   } catch (e) {
     log('⚠ multi-model request failed, falling back per model:', e.message);
-    await Promise.all(ids.map(async id => { try { take(await getJSON(`${OM}?${qs({ ...base, models: id, hourly: 'precipitation,temperature_2m,wind_gusts_10m' })}`, 2), id, ''); } catch {} }));
+    await Promise.all(ids.map(async id => { try { take(await getJSON(`${OM}?${qs({ ...base, models: id, hourly })}`, 1), id, ''); } catch {} }));
   }
-  let warnings = [];
-  if (L.meteoalarm) try { warnings = parseWarnings(await getJSON(`https://feeds.meteoalarm.org/api/v1/warnings/feeds-${L.meteoalarm}`, 2), L); } catch (e) { log('⚠ meteoalarm:', e.message); }
-  const A = analyse(L, main, models, warnings);
-  try { A.far = await loadFar(L); } catch (e) { log('⚠ outlook:', e.message); }
+  const A = analyse(L, main, models, await warningFeed);
+  A.far = await far;
   return A;
 }
 function parseWarnings(d, L) {
@@ -220,7 +252,10 @@ function modelsText(A) {
 /* ------------------------------------------------------------------ long-range outlook */
 async function loadFar(L) {
   const O = CFG.outlook; if (!O) return null;
-  const d = await getJSON(`${OM}?${qs({ latitude: L.lat, longitude: L.lon, timezone: TZ, forecast_days: O.days, models: O.models.join(','), daily: 'precipitation_sum,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max' })}`);
+  const d = await getForecast({
+    latitude: L.lat, longitude: L.lon, timezone: TZ, forecast_days: O.days,
+    models: O.models.join(','), daily: 'precipitation_sum,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max'
+  }, d => d.daily?.time?.length >= O.startDay + 1);
   const D = d.daily, out = {};
   const avg = (name, i) => { const v = O.models.map(m => D[`${name}_${m}`]?.[i] ?? (O.models.length === 1 ? D[name]?.[i] : null)).filter(fin); return v.length ? { mean: v.reduce((a, b) => a + b, 0) / v.length, min: Math.min(...v), max: Math.max(...v), n: v.length } : null; };
   (D.time || []).forEach((k, i) => {
