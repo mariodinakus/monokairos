@@ -2,7 +2,7 @@ name: Telegram alerts
 
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '8,23,38,53 * * * *'
   workflow_dispatch:
     inputs:
       test:
@@ -31,7 +31,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: alerts/.state
-          key: alerts-state-${{ github.run_id }}
+          key: alerts-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: alerts-state-
 
       - name: Install image renderer (optional; falls back to text)
@@ -51,7 +51,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: alerts/.state
-          key: alerts-state-${{ github.run_id }}
+          key: alerts-state-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Prune old state caches
         if: always()

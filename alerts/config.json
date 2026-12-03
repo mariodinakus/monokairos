@@ -59,6 +59,7 @@
     7
   ],
   "dailySummaryHour": 7,
+  "dailySummaryEndHour": 12,
   "eveningOutlookHour": 21,
   "rain": {
     "soonHours": 3,
@@ -69,6 +70,8 @@
     "dayMmDelta": 5,
     "dayProbDelta": 0.3,
     "tempDelta": 3,
+    "gustDelta": 15,
+    "rainStartDeltaHours": 2,
     "modelMmDelta": 8,
     "modelTempDelta": 4,
     "cooldownHours": 3

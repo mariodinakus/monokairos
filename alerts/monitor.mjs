@@ -2,7 +2,7 @@
 /* MONO Weather → Telegram alerts.
  * Runs in GitHub Actions every 15 minutes (see .github/workflows/telegram-alerts.yml). No dependencies (Node ≥ 20).
  *   • rain starting soon / rain that started unannounced
- *   • forecast changes (rain, chance, max temperature) for today / tomorrow / the day after
+ *   • significant rain, temperature, wind, snow and storm forecast changes through the day after tomorrow
  *   • model changes (a model's new run moves its rain or temperature a lot)
  *   • heavy rain, gales, thunderstorms; official Meteoalarm warnings
  *   • morning summary, evening outlook for tomorrow
@@ -63,6 +63,7 @@ const dur = ms => { const h = Math.round(ms / H * 2) / 2; return h < 1 ? `${Math
 const inTxt = ms => { const m = Math.max(0, Math.round(ms / 60e3 / 15) * 15), h = Math.floor(m / 60), r = m % 60; return h ? `${h} ${h === 1 ? 'ώρα' : 'ώρες'}${r ? ` και ${r}′` : ''}` : `${r}′`; };
 const WMO = { 0: 'αίθριος', 1: 'κυρίως αίθριος', 2: 'λίγα σύννεφα', 3: 'συννεφιά', 45: 'ομίχλη', 48: 'παγωμένη ομίχλη', 51: 'ψιχάλα', 53: 'ψιχάλα', 55: 'πυκνή ψιχάλα', 61: 'ασθενής βροχή', 63: 'βροχή', 65: 'ισχυρή βροχή', 66: 'παγωμένη βροχή', 67: 'παγωμένη βροχή', 71: 'λίγο χιόνι', 73: 'χιόνι', 75: 'πυκνό χιόνι', 77: 'χιονόκοκκοι', 80: 'μπόρες', 81: 'μπόρες', 82: 'ισχυρές μπόρες', 85: 'χιονοπτώσεις', 86: 'ισχυρές χιονοπτώσεις', 95: 'καταιγίδα', 96: 'καταιγίδα με χαλάζι', 99: 'καταιγίδα με χαλάζι' };
 const SEP = '┄┄┄┄┄┄┄┄┄┄┄┄';
+const isSnow = code => (code >= 71 && code <= 77) || code === 85 || code === 86;
 const icon = c => (c === 0 ? '☀️' : c <= 2 ? '🌤' : c === 3 ? '☁️' : c === 45 || c === 48 ? '🌫' : c <= 57 ? '🌦' : c <= 67 ? '🌧' : c <= 77 ? '❄️' : c <= 82 ? '🌦' : c <= 86 ? '🌨' : c >= 95 ? '⛈' : '🌡');
 
 /* ------------------------------------------------------------------ network */
@@ -164,7 +165,7 @@ function analyse(L, W, models, warnings) {
     const pm = Object.values(perModel);
     const wetFrac = pm.length ? pm.filter(m => m.mm >= 1).length / pm.length : null;
     dayStats[k] = { mm: rs.reduce((a, r) => a + r.amount, 0), prob: mean([Math.max(...rs.map(r => r.pop)), wetFrac]), tmax: Math.max(...rs.map(r => r.temp).filter(fin)), tmin: Math.min(...rs.map(r => r.temp).filter(fin)),
-      gust: Math.max(0, ...rs.map(r => r.gust).filter(fin)), storm: rs.some(r => r.code >= 95), wetModels: pm.filter(m => m.mm >= 1).length, nModels: pm.length };
+      gust: Math.max(0, ...rs.map(r => r.gust).filter(fin)), storm: rs.some(r => r.code >= 95), snow: rs.some(r => isSnow(r.code)), wetModels: pm.filter(m => m.mm >= 1).length, nModels: pm.length };
     if (k === TODAY) { const fr = rs.filter(r => r.t > NOW); dayStats[k].rest = fr.length ? { mm: fr.reduce((a, r) => a + r.amount, 0), prob: Math.max(0, ...fr.map(r => r.pop)), gust: Math.max(0, ...fr.map(r => r.gust).filter(fin)), storm: fr.some(r => r.code >= 95) } : { mm: 0, prob: 0, gust: 0, storm: false }; }
     modelDays[k] = perModel;
   }
@@ -234,7 +235,7 @@ function farRules(A) {
   for (const k of Object.keys(base)) if (k < TODAY) delete base[k];
   const first = Date.parse(TODAY) + O.startDay * 86400e3;
   const keys = Object.keys(far).filter(k => Date.parse(k) >= first).sort();
-  const events = [], changes = [];
+  const events = [], changes = [], updatedDays = [];
   for (const k of keys) {
     const d = far[k], lbl = `${dayLabelKey(k)} ${k.slice(8)}/${k.slice(5, 7)}`;
     const ev = [];
@@ -249,13 +250,21 @@ function farRules(A) {
     if (Math.abs(d.mm - b.mm) >= O.mmDelta && Math.abs(d.mm - b.mm) >= 0.5 * Math.max(d.mm, b.mm)) p.push(`βροχή <b>~${mm(d.mm)} mm</b> (ήταν ${mm(b.mm)})`);
     if (Math.abs(d.hi - b.hi) >= O.tempDelta) p.push(`μέγιστη <b>${deg(d.hi)}</b> (ήταν ${deg(b.hi)})`);
     if (Math.abs(d.lo - b.lo) >= O.tempDelta) p.push(`ελάχιστη <b>${deg(d.lo)}</b> (ήταν ${deg(b.lo)})`);
-    if (p.length) changes.push({ k, text: `• <b>${lbl}</b>: ${p.join(' · ')}` });
+    if (p.length) {
+      changes.push(`• <b>${lbl}</b>: ${p.join(' · ')}`);
+      updatedDays.push(k);
+    }
   }
   const note = '<i>Οι προβλέψεις σε βάθος χρόνου αλλάζουν συχνά — ενημερωτικά.</i>';
   if (events.length) out.push({ tag: events[0].tag, extra: events.map(e => e.tag), loud: true, text: [`🔭 <b>${esc(A.L.name)}: έντονο φαινόμενο στον ορίζοντα</b>`, SEP, ...events.map(e => e.text), '', note, link(A, 'now')].join('\n') });
   if (changes.length && !wasSent(`farchg:${key}`, O.cooldownHours * H)) {
-    for (const c of changes) base[c.k] = { mm: far[c.k].mm, hi: far[c.k].hi, lo: far[c.k].lo };
-    out.push({ tag: `farchg:${key}`, text: [`🔭 <b>${esc(A.L.name)}: άλλαξε η πρόγνωση σε βάθος χρόνου</b>`, SEP, ...changes.slice(0, 6).map(c => c.text), ...(changes.length > 6 ? [`(+${changes.length - 6} ακόμη μέρες)`] : []), '', note, link(A, 'now')].join('\n') });
+    out.push({
+      tag: `farchg:${key}`,
+      onDelivered: () => {
+        for (const k of updatedDays) base[k] = { mm: far[k].mm, hi: far[k].hi, lo: far[k].lo };
+      },
+      text: [`🔭 <b>${esc(A.L.name)}: άλλαξε η πρόγνωση σε βάθος χρόνου</b>`, SEP, ...changes, '', note, link(A, 'now')].join('\n')
+    });
   }
   return out;
 }
@@ -280,35 +289,63 @@ function rules(A) {
   const base = (S.base[key] ||= {}), mbase = (S.mbase[key] ||= {});
   for (const k of Object.keys(base)) if (k < TODAY) delete base[k];
   for (const k of Object.keys(mbase)) if (k < TODAY) delete mbase[k];
-  const name = Object.fromEntries(CFG.models), changes = [], mchanges = [];
+  const name = Object.fromEntries(CFG.models), changes = [], mchanges = [], updates = [];
+  const delta = (a, b, limit) => fin(a) && fin(b) && Math.abs(a - b) >= limit;
   for (const k of Object.keys(A.dayStats).slice(0, 3)) {
     const d = A.dayStats[k], b = base[k];
-    if (!b) { base[k] = { mm: d.mm, prob: d.prob, tmax: d.tmax }; }
+    const rain = A.episodes.find(e => dkey(e.start) === k && e.mm >= R.minMm && e.pmax >= R.minProb);
+    const snapshot = { mm: d.mm, prob: d.prob, tmax: d.tmax, tmin: d.tmin, gust: d.gust, storm: d.storm, snow: d.snow, rainStart: rain?.start ?? null };
+    if (!b) { base[k] = snapshot; }
     else {
+      // Older caches only have total rain, rain probability and maximum temperature.
+      for (const [field, value] of Object.entries(snapshot)) {
+        if (!(field in b)) b[field] = value;
+      }
       const parts = [];
-      if (Math.abs(d.mm - b.mm) >= C.dayMmDelta && Math.abs(d.mm - b.mm) >= 0.5 * Math.max(b.mm, d.mm)) parts.push(`βροχή <b>${mm(d.mm)} mm</b> (ήταν ${mm(b.mm)})`);
-      if (Math.abs(d.prob - b.prob) >= C.dayProbDelta && (d.prob >= 0.5) !== (b.prob >= 0.5)) parts.push(`πιθανότητα <b>${pct(d.prob)}</b> (ήταν ${pct(b.prob)})`);
-      if (Math.abs(d.tmax - b.tmax) >= C.tempDelta) parts.push(`μέγιστη <b>${deg(d.tmax)}</b> (ήταν ${deg(b.tmax)})`);
-      if (parts.length) { changes.push(`• ${dayLabelKey(k)}: ${parts.join(', ')}`); base[k] = { mm: d.mm, prob: d.prob, tmax: d.tmax }; }
+      if (delta(d.mm, b.mm, C.dayMmDelta) && (delta(d.mm, b.mm, 0.5 * Math.max(b.mm, d.mm)) || (d.mm >= CFG.severe.dayMm) !== (b.mm >= CFG.severe.dayMm))) parts.push(`βροχή <b>${mm(d.mm)} mm</b> (ήταν ${mm(b.mm)})`);
+      if (delta(d.prob, b.prob, C.dayProbDelta) && (d.prob >= 0.5) !== (b.prob >= 0.5)) parts.push(`πιθανότητα βροχής <b>${pct(d.prob)}</b> (ήταν ${pct(b.prob)})`);
+      if (delta(d.tmax, b.tmax, C.tempDelta)) parts.push(`μέγιστη <b>${deg(d.tmax)}</b> (ήταν ${deg(b.tmax)})`);
+      if (delta(d.tmin, b.tmin, C.tempDelta)) parts.push(`ελάχιστη <b>${deg(d.tmin)}</b> (ήταν ${deg(b.tmin)})`);
+      if (delta(d.gust, b.gust, C.gustDelta) && Math.max(d.gust, b.gust) >= 50) parts.push(`ριπές <b>${num(d.gust)} km/h</b> (ήταν ${num(b.gust)})`);
+      if (d.storm !== b.storm) parts.push(d.storm ? 'προστέθηκε πιθανότητα καταιγίδας' : 'οι καταιγίδες αφαιρέθηκαν από την πρόγνωση');
+      if (d.snow !== b.snow) parts.push(d.snow ? 'προστέθηκε πιθανότητα χιονιού' : 'το χιόνι αφαιρέθηκε από την πρόγνωση');
+      if (b.rainStart > NOW && delta(snapshot.rainStart, b.rainStart, C.rainStartDeltaHours * H)) parts.push(`έναρξη βροχής <b>${hm(snapshot.rainStart)}</b> (ήταν ${hm(b.rainStart)})`);
+      if (b.rainStart > NOW + H && !rain) parts.push(`η βροχή γύρω στις <b>${hm(b.rainStart)}</b> δεν προβλέπεται πλέον με την ίδια πιθανότητα`);
+      if (parts.length) {
+        changes.push(`• ${dayLabelKey(k)}: ${parts.join(', ')}`);
+        updates.push(() => { base[k] = snapshot; });
+      } else if (b.rainStart <= NOW) {
+        b.rainStart = snapshot.rainStart;
+      }
     }
     const mb = (mbase[k] ||= {}), dayM = [];
     for (const [id, m] of Object.entries(A.modelDays[k] || {})) {
       const o = mb[id];
       if (!o) { mb[id] = { ...m }; continue; }
       const p = [];
-      if (Math.abs(m.mm - o.mm) >= C.modelMmDelta) p.push(`${mm(o.mm)}→<b>${mm(m.mm)} mm</b>`);
-      if (Math.abs(m.tmax - o.tmax) >= C.modelTempDelta) p.push(`${deg(o.tmax)}→<b>${deg(m.tmax)}</b>`);
-      if (p.length) { dayM.push({ w: Math.abs(m.mm - o.mm) + Math.abs(m.tmax - o.tmax), t: `${esc(name[id] || id)} ${p.join(', ')}` }); mb[id] = { ...m }; }
+      if (delta(m.mm, o.mm, C.modelMmDelta)) p.push(`${mm(o.mm)}→<b>${mm(m.mm)} mm</b>`);
+      if (delta(m.tmax, o.tmax, C.modelTempDelta)) p.push(`${deg(o.tmax)}→<b>${deg(m.tmax)}</b>`);
+      if (p.length) {
+        dayM.push({
+          w: Math.abs(m.mm - o.mm) + Math.abs(m.tmax - o.tmax),
+          t: `${esc(name[id] || id)} ${p.join(', ')}`,
+          onDelivered: () => { mb[id] = { ...m }; }
+        });
+      }
     }
-    if (dayM.length) { dayM.sort((a, b) => b.w - a.w); mchanges.push(`• ${dayLabelKey(k)}: ${dayM.slice(0, 4).map(x => x.t).join(' · ')}${dayM.length > 4 ? ` (+${dayM.length - 4} ακόμη)` : ''}`); }
+    if (dayM.length) {
+      dayM.sort((a, b) => b.w - a.w);
+      mchanges.push(`• ${dayLabelKey(k)}: ${dayM.slice(0, 4).map(x => x.t).join(' · ')}${dayM.length > 4 ? ` (+${dayM.length - 4} ακόμη)` : ''}`);
+      updates.push(...dayM.map(m => m.onDelivered));
+    }
   }
   if ((changes.length || mchanges.length) && !wasSent(`chg:${key}`, C.cooldownHours * H)) {
     const ks = Object.keys(A.dayStats).slice(0, 3);
-    out.push({ tag: `chg:${key}`, text: [
+    out.push({ tag: `chg:${key}`, onDelivered: () => updates.forEach(update => update()), text: [
       changes.length ? `🔄 <b>${esc(A.L.name)}: άλλαξε η πρόγνωση</b>` : `🧭 <b>${esc(A.L.name)}: νέα τρεξίματα μοντέλων</b>`,
       ...changes, ...(mchanges.length ? [changes.length ? '\n<b>Μοντέλα που άλλαξαν:</b>' : '', ...mchanges].filter(Boolean) : []),
       '', ...ks.flatMap(k => [dayText(A, k), '']), '', link(A)].join('\n') });
-  } else if (changes.length || mchanges.length) { /* inside cooldown: baselines already moved, the next message will carry the new picture */ }
+  }
   // 3. severe weather (next 2 days)
   for (const k of Object.keys(A.dayStats).slice(0, 2)) {
     const d = A.dayStats[k];
@@ -324,7 +361,7 @@ function rules(A) {
   }
   // 5. morning summary + evening outlook
   const hr = lhour(NOW), dayTag = TODAY;
-  if (hr >= CFG.dailySummaryHour && hr < CFG.dailySummaryHour + 2 && S.day[`am:${key}`] !== dayTag) {
+  if (hr >= CFG.dailySummaryHour && hr < CFG.dailySummaryEndHour && S.day[`am:${key}`] !== dayTag) {
     out.push({ tag: `am:${key}:${dayTag}`, card: true, caption: `☀️ <b>Καλημέρα! ${esc(A.L.name)}</b>`, text: [`☀️ <b>Καλημέρα! ${esc(A.L.name)}</b>`, statusText(A).split('\n').slice(1).join('\n'), '', ...Object.keys(A.dayStats).slice(0, 2).flatMap(k => [dayText(A, k), '']), '', link(A, 'now')].join('\n') });
   }
   if (hr >= CFG.eveningOutlookHour && hr < CFG.eveningOutlookHour + 2 && S.day[`pm:${key}`] !== dayTag) {
@@ -338,10 +375,15 @@ function rules(A) {
 /* ------------------------------------------------------------------ Telegram */
 async function tg(method, body) {
   if (DRY) return null;
-  const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
-  const j = await r.json().catch(() => ({}));
-  if (!j.ok) log(`⚠ telegram ${method}: ${j.description || r.status}`);
-  return j;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
+    const j = await r.json().catch(() => ({}));
+    if (!j.ok) log(`⚠ telegram ${method}: ${j.description || r.status}`);
+    return j;
+  } catch (e) {
+    log(`⚠ telegram ${method}: network request failed (${e.name})`);
+    return null;
+  }
 }
 const quiet = () => { const [a, b] = CFG.quietHours || []; const h = lhour(NOW); return fin(a) && fin(b) && (a > b ? h >= a || h < b : h >= a && h < b); };
 const outbox = [];
@@ -356,7 +398,7 @@ async function send(chat, text, opts = {}) {
   return false;
 }
 /* ------------------------------------------------------------------ weather card (image) */
-const kindOf = c => (c === 0 ? 'sun' : c <= 2 ? 'part' : c === 3 ? 'cloud' : c === 45 || c === 48 ? 'fog' : c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : 'cloud');
+const kindOf = c => (c === 0 ? 'sun' : c <= 2 ? 'part' : c === 3 ? 'cloud' : c === 45 || c === 48 ? 'fog' : c >= 95 ? 'storm' : isSnow(c) ? 'snow' : c >= 51 ? 'rain' : 'cloud');
 function cardView(A) {
   const c = A.current || {}, e0 = A.episodes[0], hr = lhour(NOW);
   let status;
@@ -396,7 +438,7 @@ const HELP = ['<b>MONO Weather</b> — ειδοποιήσεις για βροχ�
 const results = [];
 for (const L of CFG.locations) {
   try { results.push(await loadLocation(L)); log(`✓ ${L.name}: ${Object.keys(results.at(-1).modelDays[TODAY] || {}).length} models, ${results.at(-1).episodes.length} rain episodes, ${results.at(-1).warnings.length} warnings`); }
-  catch (e) { log(`✗ ${L.name}: ${e.message}`); }
+  catch (e) { log(`✗ ${L.name}: ${e.message}`); process.exitCode = 1; }
 }
 // commands
 if (!DRY) {
@@ -439,6 +481,7 @@ for (const A of results) {
     }
     if (delivered) {
       mark(m.tag); for (const t of m.extra || []) mark(t);
+      m.onDelivered?.();
       if (m.tag.startsWith('am:')) S.day[`am:${A.key}`] = TODAY;
       if (m.tag.startsWith('pm:')) S.day[`pm:${A.key}`] = TODAY;
     } else if (!DRY) { log(`✗ alert ${m.tag} was not delivered; will retry next run`); process.exitCode = 1; }
