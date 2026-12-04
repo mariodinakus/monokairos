@@ -158,3 +158,33 @@
   .ml-workspace .xl-hero{grid-template-columns:minmax(0,1fr) 54px}
   .ml-workspace .xl-hero .xl-ring{width:54px;height:54px}
 }
+
+.xl-ranges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.xl-ranges button{min-height:36px;padding:5px 13px;border:1px solid var(--line);border-radius:8px;
+  background:var(--soft);color:var(--ink);font:inherit;font-size:12px;font-weight:650;cursor:pointer}
+.xl-ranges button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:#fff}
+.xl-ranges button:focus-visible,.xl-window-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.xl-range-dates{margin:0 0 10px;color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+.xl-window-list{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:6px}
+.xl-window-link{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;align-items:center;
+  width:100%;text-align:left;padding:9px 10px;border:1px solid var(--line);border-inline-start:3px solid var(--c);
+  border-radius:8px;background:var(--soft);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.xl-window-link:hover{border-color:var(--c)}
+.xl-window-name{font-weight:700}
+.xl-window-time,.xl-window-length{color:var(--sub);font-variant-numeric:tabular-nums}
+.xl-window-length{white-space:nowrap}
+.xl-more-windows summary{color:var(--sub);font-size:12px;cursor:pointer;margin:8px 0}
+.xl-timeline-output .xl-timeline{margin-top:14px}
+.xl-tl-hazard{display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:650}
+.xl-tl-hazard small{color:var(--sub);font-weight:500;font-variant-numeric:tabular-nums}
+.xl-tl-legend{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:12px;color:var(--sub);font-size:11px}
+.xl-tl-legend span{display:inline-flex;align-items:center;gap:5px}
+.xl-tl-legend i{width:12px;height:8px;border-radius:2px;background:color-mix(in srgb,var(--ink) 11%,transparent)}
+.xl-tl-legend i.flag{background:var(--accent)}
+.xl-tl-legend i.missing{background:repeating-linear-gradient(45deg,var(--soft),var(--soft) 3px,var(--line) 3px,var(--line) 6px)}
+@media(max-width:680px){
+  .xl-tl-hazard{flex-direction:row;flex-wrap:wrap;justify-content:space-between}
+  .xl-window-link{grid-template-columns:minmax(0,1fr) auto}
+  .xl-window-time{grid-column:1;grid-row:2}
+  .xl-window-length{grid-column:2;grid-row:1/3}
+}

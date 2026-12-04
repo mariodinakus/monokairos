@@ -40,3 +40,24 @@ test('a failed refresh uses recent saved data and honours the cooldown and expir
  await assert.rejects(reopened(),{status:429});
  assert.equal(calls,4);
 });
+
+test('hazard windows split at missing or negative hours and include only the selected range',()=>{
+ const hour=3600;
+ const rows=[
+  {t:0,hail:true,flood:false},
+  {t:hour,hail:true,flood:true},
+  {t:3*hour,hail:true,flood:null},
+  {t:4*hour,hail:false,flood:true},
+  {t:5*hour,hail:true,flood:false}
+ ];
+ const {slots,coverage,windows}=L.hazardSummary(rows,hour,4);
+ assert.deepEqual(slots.map(row=>row.t),[hour,2*hour,3*hour,4*hour]);
+ assert.deepEqual(coverage.map(({id,known})=>[id,known]),[
+  ['tornado',0],['hail',3],['flood',2],['fire',0],['lightning',0]
+ ]);
+ assert.deepEqual(windows,[
+  {id:'hail',start:hour,hours:1},{id:'flood',start:hour,hours:1},
+  {id:'hail',start:3*hour,hours:1},{id:'flood',start:4*hour,hours:1}
+ ]);
+ assert.equal(L.hazardSummary(rows,0,2).windows[0].hours,2);
+});
