@@ -50,43 +50,31 @@ async function get(path,p,timeout=45000){
  if(d?.error||!d.hourly?.time?.length)throw Error(d.reason||'No hourly data');
  return d.hourly;
 }
-async function fetchDailyRisk(o,at,zone,ds){
+async function fetchDailyRisk(o,at,zone){
  const query=new URLSearchParams({lat:o.lat.toFixed(2),lon:o.lon.toFixed(2),at,zone});
- try{
-  const response=await fetch('/api/daily-risk?'+query,{signal:AbortSignal.timeout(28000)});
-  if(!response.ok)throw Error('HTTP '+response.status);
-  const {data}=await response.json();
-  if(!data?.heat35?.some(day=>day.total>0))throw Error('No ensemble members');
-  return data;
- }catch{
-  return calculate(await fetchEnsemble(ensembleQuery(o.lat,o.lon)),ds);
- }
-}
-async function fetchEnsemble(query){
- try{
-  return await get('/proxy/mono-ensemble',query,12000);
- }catch{
-  return get('https://ensemble-api.open-meteo.com/v1/ensemble',query,12000);
- }
+ const response=await fetch('/api/daily-risk?'+query,{signal:AbortSignal.timeout(28000)});
+ if(!response.ok)throw Error('HTTP '+response.status);
+ const result=await response.json();
+ if(!result.data?.heat35?.some(day=>day.total>0))throw Error('No ensemble members');
+ return result;
 }
 function load(o){
  const now=Date.now()/1000,zone=o.zone||'UTC';
- const at=Math.floor(now/60)*60+1;
+ const hour=Math.floor(now/H)*H+1;
+ const at=dayKey(hour,zone)===dayKey(now,zone)?hour:Math.floor(now/60)*60+1;
  const key=[o.lat,o.lon,zone,dayKey(now,zone),Math.floor(now/H)].join(':');
  const old=cache.get(key);
- if(old&&Date.now()-old.at<10*60e3)return old;
+ if(old&&Date.now()-old.at<15*60e3)return old;
  const ds=days(at,zone);
  const entry={at:Date.now(),ds,ensemble:null,dust:null};
- entry.getEnsemble=()=>entry.ensemble??=fetchDailyRisk(o,at,zone,ds).catch(()=>{
-  entry.ensemble=null;
-  return null;
- });
+ entry.getEnsemble=()=>entry.ensemble??=fetchDailyRisk(o,at,zone).catch(()=>null);
  cache.clear();
  cache.set(key,entry);
  return entry;
 }
 function dust(entry,o){return entry.dust||=(get('https://air-quality-api.open-meteo.com/v1/air-quality',{latitude:o.lat.toFixed(2),longitude:o.lon.toFixed(2),forecast_days:7,timeformat:'unixtime',timezone:'UTC',hourly:'dust'}).then(h=>dustDaily(h,entry.ds)).catch(()=>null));}
-function render(host,entry,data,dustValues,o,tab){
+function render(host,entry,result,dustValues,o,tab){
+ const data=result?.data;
  const keys=byTab[tab]||[],ds=entry.ds,locale=o.lang==='en'?'en-GB':'el-GR',multi=keys.length>3;let selected=0,expanded=false;
  const dayLabel=(d,i)=>i===0?tr(o,'Σήμερα','Today'):new Intl.DateTimeFormat(locale,{weekday:'short',day:'numeric',month:'numeric',timeZone:'UTC'}).format(new Date(d.key+'T12:00:00Z'));
  const def=k=>definitions.find(x=>x[0]===k);
@@ -96,11 +84,11 @@ function render(host,entry,data,dustValues,o,tab){
  const ensembleUnavailable=tab!=='dust'&&!data;
  const status=ensembleUnavailable
   ?'<p class="mo-note" role="status">'+esc(tr(o,'Η πρόγνωση GFS δεν φορτώθηκε. Πάτησε Ανανέωση για νέα προσπάθεια.','The GFS forecast could not load. Select Refresh to try again.'))+'</p>'
-  :'';
+  :result?.fetchedAt?'<p class="mo-note" role="status">'+esc((result.stale||Date.now()-result.fetchedAt>=30*60e3?tr(o,'Αποθηκευμένη πρόγνωση · ','Saved forecast · '):tr(o,'Τελευταία λήψη · ','Last download · '))+new Intl.DateTimeFormat(locale,{timeZone:o.zone||'UTC',dateStyle:'short',timeStyle:'short'}).format(new Date(result.fetchedAt)))+'</p>':'';
  function draw(){host.innerHTML='<section class="ml-risk-desk"><header class="ml-risk-header"><div><p>FORECAST CONSENSUS / GFS ENS</p><h3>'+esc(tr(o,'Επταήμερη εκτίμηση','Seven-day outlook'))+'</h3></div><span>'+esc(tr(o,'Τοπική ώρα · σήμερα υπόλοιπο ημέρας','Local time · today remaining hours'))+'</span></header>'+status+'<div class="ml-day-strip">'+ds.map((d,i)=>{const primary=keys[0],v=getCell(primary,i);return '<button type="button" data-risk-day="'+i+'" '+(selected===i?'aria-pressed="true"':'aria-pressed="false"')+'><span>'+esc(dayLabel(d,i))+'</span><small>'+d.times.length+'h</small>'+(!multi?'<strong class="'+(v.p===0?'zero':'')+'" style="--p:'+(fin(v.p)?(v.p*100).toFixed(1):0)+'">'+esc(v.text)+'</strong>':'')+'</button>';}).join('')+'</div><div class="ml-risk-selection"><span>'+esc(dayLabel(ds[selected],selected))+'</span><small>'+esc(ds[selected].key)+'</small></div><div class="ml-risk-grid">'+keys.map(k=>metric(k,selected)).join('')+'</div>'+(!multi?'<div class="ml-risk-week">'+keys.map(k=>'<div><span>'+esc(tr(o,...def(k)[1]))+'</span><div>'+ds.map((d,i)=>{const c=getCell(k,i);return '<div title="'+esc(dayLabel(d,i)+': '+c.text)+'"><small>'+esc(dayLabel(d,i))+'</small><i style="height:'+(fin(c.p)?Math.max(2,c.p*58):2)+'px"></i><b>'+esc(c.text)+'</b></div>';}).join('')+'</div></div>').join('')+'</div>':'')+'<details class="ml-risk-details" '+(expanded?'open':'')+'><summary>'+esc(tr(o,'Πλήρης πίνακας 7 ημερών και μεθοδολογία','Full 7-day matrix and methodology'))+'</summary><div class="mo-table-wrap"><table class="ml-prob-table"><thead><tr><th>'+esc(tr(o,'Κριτήριο','Criterion'))+'</th>'+ds.map((d,i)=>'<th>'+esc(dayLabel(d,i))+'</th>').join('')+'</tr></thead><tbody>'+keys.map(k=>'<tr><th scope="row">'+esc(tr(o,...def(k)[1]))+'</th>'+ds.map((d,i)=>'<td>'+esc(getCell(k,i).text)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><p class="mo-note">'+esc(tr(o,'Ποσοστά πλήρων μελών ensemble, όχι βαθμονομημένες πιθανότητες. Οι ενδείξεις συνθηκών δεν είναι πιθανότητες εμφάνισης ανεμοστρόβιλου, χαλαζιού, πλημμύρας, πυρκαγιάς ή κυκλώνα. — = ανεπαρκή δεδομένα.','Fractions of complete ensemble members, not calibrated probabilities. Ingredient screens are not event probabilities for tornado, hail, flood, fire or cyclone. — = insufficient data.'))+'</p></details><p class="mo-note">'+esc(tr(o,'Ποσοστό μελών που πληρούν το κριτήριο · όχι επίσημη προειδοποίηση.','Member fraction meeting criterion · not an official warning.'))+'</p></section>';
  host.querySelectorAll('[data-risk-day]').forEach(b=>b.onclick=()=>{selected=+b.dataset.riskDay;draw();host.querySelector('[data-risk-day="'+selected+'"]')?.focus();});host.querySelector('details').ontoggle=e=>{expanded=e.currentTarget.open;};}
  draw();
 }
 async function mount(host,o,tab){if(!host||!byTab[tab])return;host.innerHTML='<section class="ml-prob"><h3>'+esc(tr(o,'Ημερήσια προγνωστική εκτίμηση','Daily forecast outlook'))+'</h3><p class="mo-note">'+esc(tr(o,'Υπολογισμός μελών ensemble…','Calculating ensemble members…'))+'</p></section>';try{const entry=load(o),needsDust=byTab[tab].includes('dust'),[data,dv]=await Promise.all([tab==='dust'?Promise.resolve(null):entry.getEnsemble(),needsDust?dust(entry,o):Promise.resolve(null)]);if(host.isConnected)render(host,entry,data,dv,o,tab);}catch(e){if(host.isConnected)host.textContent=tr(o,'Μη διαθέσιμη ημερήσια εκτίμηση','Daily outlook unavailable');}}
-root.MONODailyRisk={mount,clear:()=>cache.clear()};
+root.MONODailyRisk={mount,clear:()=>{ /* refresh respects the shared 15-minute request budget */ }};
 })(typeof globalThis==='undefined'?this:globalThis);

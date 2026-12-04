@@ -13,7 +13,6 @@ function analyze(h,now){return (h?.time||[]).map((t,i)=>({t,i})).filter(r=>fin(r
 function pressureGrid(lat,lon){const pts=[];for(let y=2;y>=-2;y--)for(let x=-2;x<=2;x++)pts.push({lat:Math.max(-85,Math.min(85,lat+y*3)),lon:((lon+x*3/Math.max(.35,Math.cos(lat*R))+540)%360)-180});return pts;}
 function minima(data,pts,t){const vv=data.map(d=>{const i=d?.hourly?.time?.indexOf(t)??-1;return val(d?.hourly,'pressure_msl',i);});let result=[];for(let y=1;y<4;y++)for(let x=1;x<4;x++){const i=y*5+x,neighbors=[i-6,i-5,i-4,i-1,i+1,i+4,i+5,i+6];if(fin(vv[i])&&neighbors.every(j=>fin(vv[j])&&vv[j]>vv[i]))result.push({...pts[i],p:vv[i]});}return result.sort((a,b)=>a.p-b.p);}
 const forecastProxy='/proxy/mono-forecast';
-const forecastDirect='https://api.open-meteo.com/v1/forecast';
 async function get(path,p,fetcher=fetch){
  const r=await fetcher(path+'?'+new URLSearchParams(p),{signal:AbortSignal.timeout(12000)});
  if(!r.ok){
@@ -26,21 +25,9 @@ async function get(path,p,fetcher=fetch){
  return d;
 }
 async function loadGfs(params,valid,fetcher=fetch){
- const checked=async path=>{
-  const data=await get(path,params,fetcher);
-  if(!valid(data))throw Error('No usable GFS forecast data');
-  return data;
- };
- try{return await checked(forecastProxy);}
- catch(proxyError){
-  if(proxyError.status&&![404,429,500,502,503,504].includes(proxyError.status))throw proxyError;
-  try{return await checked(forecastDirect);}
-  catch(directError){
-   if(proxyError.status!==429&&directError.status!==429)throw directError;
-   const retryAt=Math.max(proxyError.retryAt||0,directError.retryAt||0);
-   throw Object.assign(Error('HTTP 429'),{status:429,retryAt});
-  }
- }
+ const data=await get('/api/atmosphere',{mode:'extreme',lat:params.latitude,lon:params.longitude},fetcher);
+ if(!valid(data))throw Error('No usable GFS forecast data');
+ return data;
 }
 const usableForecast=d=>Array.isArray(d?.hourly?.time)&&d.hourly.time.some(fin)
  &&Array.isArray(d.hourly.temperature_2m)&&d.hourly.temperature_2m.some(fin);
@@ -52,10 +39,10 @@ function createForecastLoader(params,storage,fetcher=fetch,clock=Date.now){
   if(fin(cached?.at)&&usableForecast(cached.data))saved=cached;
  }catch{}
  function result(stale){
-  if(!saved||clock()-saved.at>3*60*60e3)return null;
+  if(!saved||clock()-saved.at>6*60*60e3)return null;
   const now=Math.ceil(clock()/3600000)*H;
   const rows=analyze(saved.data.hourly,now);
-  return rows.some(row=>fin(row.temp))?{rows,now,stale,at:saved.at}:null;
+  return rows.some(row=>fin(row.temp))?{rows,now,stale:stale||!!saved.data._monoStale,at:saved.at}:null;
  }
  return function load(refresh=false){
   if(pending)return pending;
@@ -63,21 +50,21 @@ function createForecastLoader(params,storage,fetcher=fetch,clock=Date.now){
    const cached=result(true);
    return cached?Promise.resolve(cached):Promise.reject(rateLimit);
   }
-  if(!refresh&&saved&&clock()-saved.at<10*60e3){
+  if(saved&&clock()-saved.at<10*60e3){
    const cached=result(false);
    if(cached)return Promise.resolve(cached);
   }
   pending=loadGfs(params,usableForecast,fetcher).then(data=>{
-   const at=clock(),now=Math.ceil(at/3600000)*H;
+   const at=fin(data._monoFetchedAt)?data._monoFetchedAt:clock(),now=Math.ceil(clock()/3600000)*H;
    const rows=analyze(data.hourly,now);
    if(!rows.some(row=>fin(row.temp)))throw Error('No forecast for the next 72 hours');
    saved={data,at};
    rateLimit=null;
    try{storage?.setItem(key,JSON.stringify(saved));}catch{}
-   return {rows,now,stale:false,at};
+   return {rows,now,stale:!!data._monoStale||clock()-at>=30*60e3,at};
   }).catch(error=>{
-   if(error.status===429){
-    error.retryAt=Math.max(error.retryAt||0,clock()+60e3);
+   if(error.status===429||error.status===503){
+    error.retryAt=Math.max(error.retryAt||0,clock()+5*60e3);
     rateLimit=error;
    }
    const cached=result(true);
@@ -148,7 +135,7 @@ if(['evolution','route','championship','storm','archive','global'].includes(k)){
 host.innerHTML=loading(o);(async()=>{try{if(k==='dust'){await dust(host,c,current);return;}if(k==='cyclone'){await cyclone(host,c,current);return;}const {rows:r,now,stale,at,fallback}=await c.forecast(refresh).catch(error=>{const alternate=fallbackForecast(c.o);if(alternate)return alternate;throw error;});if(!current())return;c.now=now;o.labSource=fallback?tr(o,'Κύρια πρόγνωση MONO','MONO primary forecast'):'GFS';if(k==='overview'||k==='radar'){overview(host,r,o,now);if(k==='overview'){const sky=root.MONOStormSky;if(sky&&!fallback){const wrap=document.createElement('div');wrap.innerHTML=sky.html(o,sky.assess(r,c.now),t=>local(t,o));host.prepend(wrap.firstChild);c.sky=sky.mountFx(host);}const cs=document.createElement('div');cs.dataset.cs='';host.append(cs);root.MONOClimateStage?.mount(cs,o);const climateLink=document.createElement('section');climateLink.className='ml-climate-cta';climateLink.innerHTML='<div><p>CLIMATE INTELLIGENCE</p><h3>'+esc(tr(o,'Πέρα από την πρόγνωση','Beyond the forecast'))+'</h3><span>'+esc(tr(o,'Σύγκριση με 30 χρόνια κλιματικών δεδομένων','Compare with 30 years of climate data'))+'</span></div><button type="button" class="outline-btn" data-climate-jump>Climate Extremes ↗</button>';climateLink.querySelector('[data-climate-jump]').onclick=()=>choose('climate');host.append(climateLink);}}else diagnostic(host,r,o,k);
 if(fallback)host.insertAdjacentHTML('afterbegin',panel(tr(o,'Εναλλακτική ωριαία πρόγνωση','Alternative hourly forecast'),note(tr(o,'Η εξειδικευμένη πηγή GFS δεν είναι διαθέσιμη. Χρησιμοποιείται η κύρια πρόγνωση MONO που έχει ήδη φορτωθεί. Τα πεδία που λείπουν παραμένουν άγνωστα. Τελευταία λήψη: ','The dedicated GFS feed is unavailable. Using the already loaded MONO primary forecast. Missing fields remain unknown. Last download: ')+local(at/1000,o))));
 if(stale)host.insertAdjacentHTML('afterbegin',panel(tr(o,'Αποθηκευμένη ωριαία πρόγνωση','Saved hourly forecast'),note(tr(o,'Τελευταία επιτυχής λήψη: ','Last successful download: ')+local(at/1000,o)+'. '+tr(o,'Η ενημέρωση της πηγής απέτυχε προσωρινά.','The source could not be refreshed.'))));
-O().enhance(host);xenhance(host);if(k==='radar')await radar(host,c,current);}catch(e){if(current())host.innerHTML=panel(tr(o,'Μη διαθέσιμα δεδομένα','Data unavailable'),note(e.status===429?tr(o,'Η πηγή περιορίζει προσωρινά τα αιτήματα. Δοκίμασε ξανά σε λίγο.','The source is temporarily rate-limiting requests. Try again shortly.'):e.message));}})();}
+O().enhance(host);xenhance(host);if(k==='radar')await radar(host,c,current);}catch(e){if(current())host.innerHTML=panel(tr(o,'Μη διαθέσιμα δεδομένα','Data unavailable'),note((e.status===429||e.status===503)?tr(o,'Η πηγή περιορίζει προσωρινά τα αιτήματα. Δοκίμασε ξανά σε λίγο.','The source is temporarily rate-limiting requests. Try again shortly.'):e.message));}})();}
 function count(rows,k){const a=rows.filter(r=>r[k]!==null);return a.length?a.filter(r=>r[k]).length+'/'+a.length:'—';}
 function peakMetric(rows,o,label,key,unit,digits=1,lowest=false){
  const values=rows.map(row=>row[key]);
