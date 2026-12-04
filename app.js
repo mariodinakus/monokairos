@@ -3905,7 +3905,7 @@ function render() {
   if (state.page === 'radar') mountRadar();
   if (state.page === 'globe' || state.page === 'earth') mountGlobe();
   if (state.page === 'earth') window.MONOEarth.mount(state.lang);
-  if (state.page === 'extremelab' && !waiting.length) window.MONOExtremeLab?.mount($('#extreme-lab-workspace'),{...skyOptions(),train:state.train});
+  if (state.page === 'extremelab' && !waiting.length) window.MONOExtremeLab?.mount($('#extreme-lab-workspace'),{...skyOptions(),train:state.train,fallbackHourly:state.snapshot?null:state.main?.hourly,fallbackAt:state.fetchedAt,fallbackSource:state.primarySource});
   if (['heat','severe'].includes(state.page) && !waiting.length) window.MONOExtreme?.mount($('#extreme-workspace'),{...skyOptions(),page:state.page});
   if (state.page === 'winter' && !waiting.length) window.MONOWinter?.mount($('#winter-workspace'),skyOptions());
   if (!waiting.length) window.MONOIntegratedIntelligence?.mount($('#content'), {...skyOptions(),page:state.page,train:state.train});

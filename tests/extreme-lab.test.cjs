@@ -61,3 +61,13 @@ test('hazard windows split at missing or negative hours and include only the sel
  ]);
  assert.equal(L.hazardSummary(rows,0,2).windows[0].hours,2);
 });
+
+
+test('primary forecast fallback uses only actual recent hourly fields',()=>{
+ const o={fallbackAt:sampleTime,fallbackHourly:gfs.hourly};
+ const f=L.fallbackForecast(o,()=>sampleTime);
+ assert.equal(f.fallback,true);assert.equal(f.rows[0].temp,8);
+ assert.equal(f.rows[0].tornado,null);assert.equal(f.rows[0].hail,null);assert.equal(f.rows[0].flood,null);
+ assert.equal(L.fallbackForecast(o,()=>sampleTime+4*3600000),null);
+ assert.equal(L.fallbackForecast({...o,fallbackHourly:null},()=>sampleTime),null);
+});
