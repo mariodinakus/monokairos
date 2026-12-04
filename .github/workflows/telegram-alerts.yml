@@ -1,9 +1,6 @@
 name: Telegram alerts
 
 on:
-  schedule:
-    - cron: '8 7,11,18 * * *'
-      timezone: 'Europe/Athens'
   workflow_dispatch:
     inputs:
       test:
@@ -21,6 +18,7 @@ permissions:
 
 jobs:
   alerts:
+    if: ${{ false }} # Telegram delivery disabled at user's request
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
