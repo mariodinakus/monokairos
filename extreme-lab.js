@@ -88,7 +88,35 @@ function createForecastLoader(params,storage,fetcher=fetch,clock=Date.now){
  };
 }
 function sessionCache(){try{return root.sessionStorage;}catch{return null;}}
-const core={analyze,rolling,shear,pressureGrid,minima,ids,aliases,loadGfs,createForecastLoader};if(typeof module!=='undefined'&&module.exports){module.exports=core;return;}
+const hazards=[
+ ['tornado','tornado','Ανεμοστρόβιλος','Tornado'],
+ ['hail','hail','Χαλάζι','Hail'],
+ ['flood','flood','Έντονος υετός','Heavy rain'],
+ ['fire','fire','Πυρομετεωρολογία','Fire weather'],
+ ['lightning','thunder','Καταιγίδα','Thunderstorm']
+];
+function hazardSummary(rows,start,hours){
+ const byTime=new Map(rows.map(row=>[row.t,row]));
+ const slots=Array.from({length:hours},(_,i)=>{
+  const t=start+i*H;
+  return byTime.get(t)||{t};
+ });
+ const coverage=hazards.map(([id,key])=>{
+  let known=0,window=null;
+  const windows=[];
+  for(const slot of slots){
+   const value=slot[key];
+   if(value===true||value===false)known++;
+   if(value!==true){window=null;continue;}
+   if(!window){window={id,start:slot.t,hours:0};windows.push(window);}
+   window.hours++;
+  }
+  return {id,key,known,windows};
+ });
+ const windows=coverage.flatMap(hazard=>hazard.windows).sort((a,b)=>a.start-b.start);
+ return {slots,coverage,windows};
+}
+const core={analyze,rolling,shear,pressureGrid,minima,ids,aliases,loadGfs,createForecastLoader,hazardSummary};if(typeof module!=='undefined'&&module.exports){module.exports=core;return;}
 const O=()=>root.MONOObservatory,esc=s=>String(s??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),tr=(o,a,b)=>o.lang==='en'?b:a,fmt=(n,d=1)=>fin(n)?n.toLocaleString('el-GR',{maximumFractionDigits:d}):'—';
 const local=(t,o)=>new Intl.DateTimeFormat(o.lang==='en'?'en-GB':'el-GR',{timeZone:o.zone||'UTC',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t*1000));
 const ll=o=>({latitude:o.lat.toFixed(2),longitude:o.lon.toFixed(2)}),base={forecast_days:4,timeformat:'unixtime',timezone:'UTC',models:'ncep_gfs_seamless'};
@@ -110,21 +138,104 @@ function render(c,refresh=false){const o=c.o,k=selected;const content=c.el.query
 if(k==='climate'){host.innerHTML='<div data-cs></div><div data-ce></div>';root.MONOClimateStage?.mount(host.querySelector('[data-cs]'),o);root.MONOClimateExtremes?.mount(host.querySelector('[data-ce]'),o);return;}
 if(k==='winter'){root.MONOWinter?.mount(host,o);return;}if(k==='heat'||k==='severe'){root.MONOExtreme?.mount(host,{...o,page:k});return;}
 if(['evolution','route','championship','storm','archive','global'].includes(k)){root.MONOForecastDesk?.mount(host,o,k);return;}
-host.innerHTML=loading(o);(async()=>{try{if(k==='dust'){await dust(host,c,current);return;}if(k==='cyclone'){await cyclone(host,c,current);return;}const {rows:r,now,stale,at}=await c.forecast(refresh);if(!current())return;c.now=now;if(k==='overview'||k==='radar'){overview(host,r,o,k);if(k==='overview'){const sky=root.MONOStormSky;if(sky){const wrap=document.createElement('div');wrap.innerHTML=sky.html(o,sky.assess(r,c.now),t=>local(t,o));host.prepend(wrap.firstChild);c.sky=sky.mountFx(host);}const cs=document.createElement('div');cs.dataset.cs='';host.querySelector('.xl-hero')?.after(cs);root.MONOClimateStage?.mount(cs,o);const climateLink=document.createElement('section');climateLink.className='ml-climate-cta';climateLink.innerHTML='<div><p>CLIMATE INTELLIGENCE</p><h3>'+esc(tr(o,'Πέρα από την πρόγνωση','Beyond the forecast'))+'</h3><span>'+esc(tr(o,'Σύγκριση με 30 χρόνια κλιματικών δεδομένων','Compare with 30 years of climate data'))+'</span></div><button type="button" class="outline-btn" data-climate-jump>Climate Extremes ↗</button>';climateLink.querySelector('[data-climate-jump]').onclick=()=>choose('climate');host.prepend(climateLink);}}else diagnostic(host,r,o,k);
+host.innerHTML=loading(o);(async()=>{try{if(k==='dust'){await dust(host,c,current);return;}if(k==='cyclone'){await cyclone(host,c,current);return;}const {rows:r,now,stale,at}=await c.forecast(refresh);if(!current())return;c.now=now;if(k==='overview'||k==='radar'){overview(host,r,o,now);if(k==='overview'){const sky=root.MONOStormSky;if(sky){const wrap=document.createElement('div');wrap.innerHTML=sky.html(o,sky.assess(r,c.now),t=>local(t,o));host.prepend(wrap.firstChild);c.sky=sky.mountFx(host);}const cs=document.createElement('div');cs.dataset.cs='';host.append(cs);root.MONOClimateStage?.mount(cs,o);const climateLink=document.createElement('section');climateLink.className='ml-climate-cta';climateLink.innerHTML='<div><p>CLIMATE INTELLIGENCE</p><h3>'+esc(tr(o,'Πέρα από την πρόγνωση','Beyond the forecast'))+'</h3><span>'+esc(tr(o,'Σύγκριση με 30 χρόνια κλιματικών δεδομένων','Compare with 30 years of climate data'))+'</span></div><button type="button" class="outline-btn" data-climate-jump>Climate Extremes ↗</button>';climateLink.querySelector('[data-climate-jump]').onclick=()=>choose('climate');host.append(climateLink);}}else diagnostic(host,r,o,k);
 if(stale)host.insertAdjacentHTML('afterbegin',panel(tr(o,'Αποθηκευμένη ωριαία πρόγνωση','Saved hourly forecast'),note(tr(o,'Τελευταία επιτυχής λήψη: ','Last successful download: ')+local(at/1000,o)+'. '+tr(o,'Η ενημέρωση της πηγής απέτυχε προσωρινά.','The source could not be refreshed.'))));
 O().enhance(host);xenhance(host);if(k==='radar')await radar(host,c,current);}catch(e){if(current())host.innerHTML=panel(tr(o,'Μη διαθέσιμα δεδομένα','Data unavailable'),note(e.status===429?tr(o,'Η πηγή περιορίζει προσωρινά τα αιτήματα. Δοκίμασε ξανά σε λίγο.','The source is temporarily rate-limiting requests. Try again shortly.'):e.message));}})();}
 function count(rows,k){const a=rows.filter(r=>r[k]!==null);return a.length?a.filter(r=>r[k]).length+'/'+a.length:'—';}
-function overview(host,r,o,k){const items=[['tornado','tornado'],['hail','hail'],['flood','flood'],['fire','fire'],['lightning','thunder']],act=items.filter(([,key])=>r.some(x=>x[key]===true)).length;
- const hero='<section class="xl-hero"><div class="xl-hero-copy"><p>'+esc(tr(o,'ΠΑΡΑΚΟΛΟΥΘΗΣΗ · ΕΠΟΜΕΝΕΣ 72 ΩΡΕΣ','MONITORING · NEXT 72 HOURS'))+'</p><h3>'+esc(act?tr(o,act+' από 5 κινδύνους με ενδεικτικό παράθυρο','Screening windows on '+act+' of 5 hazards'):tr(o,'Κανένα ενδεικτικό παράθυρο ακραίου φαινομένου','No flagged extreme-weather window'))+'</h3><span>'+esc(tr(o,'Ωριαία φίλτρα GFS για '+o.city+' · δεν είναι προειδοποιήσεις','Hourly GFS screens for '+o.city+' · not official warnings'))+'</span></div>'+xring(act/5,act?'#e5484d':'#2fa36b',act+'/5')+'</section>';
- const cards='<div class="xl-cards">'+items.map(([id,key])=>{const on=r.filter(x=>x[key]===true).length,known=r.filter(x=>x[key]!==null).length,first=r.find(x=>x[key]===true),c=HZ[id];return '<button type="button" class="xl-card'+(on?' hot':'')+'" data-ml-jump="'+id+'" style="--c:'+c+'"><header><span class="xl-ico">'+ICON[id]+'</span><b>'+esc(title(o,id))+'</b><em>↗</em></header><div class="xl-card-main"><strong>'+on+'<small>/'+known+'h</small></strong>'+xring(known?on/known:0,c,known?Math.round(on/known*100)+'%':'—')+'</div>'+xstrip(r,key,o,c)+'<small>'+esc(first?tr(o,'Πρώτο παράθυρο · ','First window · ')+local(first.t,o):tr(o,'Δεν εντοπίστηκε παράθυρο','No flagged window'))+'</small></button>';}).join('')+'</div>';
- const tl=panel(tr(o,'Χρονοδιάγραμμα κινδύνων · 72h','Hazard timeline · 72h'),'<div class="xl-timeline">'+items.map(([id,key])=>'<div class="xl-tl-row" style="--c:'+HZ[id]+'"><span>'+ICON[id]+' '+esc(title(o,id))+'</span>'+xstrip(r,key,o,HZ[id])+'</div>').join('')+'<div class="xl-tl-row axis"><span></span>'+xdays(r,o)+'</div></div>'+note(tr(o,'Κάθε κελί = 1 ώρα. Χρωματισμένο κελί = η ώρα πληροί τα ενδεικτικά φίλτρα. Δεν είναι προειδοποιήσεις ή πιθανότητες.','Each cell = 1 hour. A coloured cell passes the screening filters. Not warnings or probabilities.')));
+function peakMetric(rows,o,label,key,unit,digits=1,lowest=false){
+ const values=rows.map(row=>row[key]);
+ const value=(lowest?min:max)(values);
+ const peak=rows.find(row=>row[key]===value);
+ return [label,peak?fmt(value,digits)+' '+unit:'—',peak?local(peak.t,o):tr(o,'Χωρίς δεδομένα','No data')];
+}
+function mountTimeline(host,rows,o,now){
+ const rangeButtons=[...host.querySelectorAll('[data-xl-range]')];
+ const output=host.querySelector('[data-xl-timeline]');
+ const hazardName=id=>tr(o,...hazards.find(hazard=>hazard[0]===id).slice(2));
+ function show(button){
+  for(const control of rangeButtons)control.setAttribute('aria-pressed',String(control===button));
+  const [offset,hours]=button.dataset.xlRange.split(':').map(Number);
+  const {slots,coverage,windows}=hazardSummary(rows,now+offset*H,hours);
+  const full=coverage.every(hazard=>hazard.known===hours);
+  const hasData=coverage.some(hazard=>hazard.known>0);
+  const renderWindow=({id,start,hours:length})=>{
+   const time=length===1?local(start,o):local(start,o)+' – '+local(start+(length-1)*H,o);
+   return '<li><button type="button" class="xl-window-link" data-xl-hazard="'+id+'" style="--c:'+HZ[id]+'">'
+    +'<span class="xl-window-name"><span aria-hidden="true">'+ICON[id]+'</span> '+esc(hazardName(id))+'</span>'
+    +'<span class="xl-window-time">'+esc(time)+'</span>'
+    +'<span class="xl-window-length">'+length+' h ↗</span></button></li>';
+  };
+  const windowList=windows.length
+   ?'<ol class="xl-window-list">'+windows.slice(0,4).map(renderWindow).join('')+'</ol>'
+    +(windows.length>4?'<details class="xl-more-windows"><summary>'
+     +esc(tr(o,'Άλλα παράθυρα','More windows'))+' ('+(windows.length-4)+')</summary><ol class="xl-window-list" start="5">'
+     +windows.slice(4).map(renderWindow).join('')+'</ol></details>':'')
+   :note(full?tr(o,'Κανένα ενδεικτικό παράθυρο σε αυτό το διάστημα.','No flagged windows in this period.')
+    :hasData?tr(o,'Καμία ένδειξη στις ώρες με δεδομένα. Μέρος του διαστήματος δεν καλύπτεται.','No flags in the hours with data. Coverage is incomplete.')
+    :tr(o,'Δεν υπάρχουν επαρκή δεδομένα για τα κριτήρια σε αυτό το διάστημα.','No usable screening data in this period.'));
+  const strip=coverage.map(({id,key,known})=>'<div class="xl-tl-row">'
+   +'<div class="xl-tl-hazard"><span>'+ICON[id]+' '+esc(hazardName(id))+'</span>'
+   +'<small>'+esc(tr(o,'Κάλυψη','Coverage'))+' '+known+'/'+hours+' h</small></div>'
+   +xstrip(slots,key,o,HZ[id])+'</div>').join('');
+  output.innerHTML='<p class="xl-range-dates">'+esc(local(slots[0].t,o)+' – '+local(slots.at(-1).t,o))+'</p>'
+   +windowList+'<div class="xl-timeline">'+strip+'</div>'
+   +'<div class="xl-tl-legend">'
+   +'<span><i class="flag"></i>'+esc(tr(o,'Πληροί το κριτήριο','Meets criterion'))+'</span>'
+   +'<span><i></i>'+esc(tr(o,'Εκτός κριτηρίου','Below criterion'))+'</span>'
+   +'<span><i class="missing"></i>'+esc(tr(o,'Χωρίς δεδομένα','Missing data'))+'</span></div>'
+   +note(tr(o,'Κάθε κελί αντιστοιχεί σε μία ώρα πρόγνωσης GFS. Οι ενδείξεις είναι φίλτρα του μοντέλου, όχι επίσημες προειδοποιήσεις.','Each cell is one GFS forecast hour. Highlights are model screening flags, not official warnings.'));
+  output.querySelectorAll('[data-xl-hazard]').forEach(control=>control.onclick=()=>choose(control.dataset.xlHazard));
+ }
+ rangeButtons.forEach(button=>button.onclick=()=>show(button));
+ show(rangeButtons[0]);
+}
+function overview(host,r,o,now){
+ const {slots,coverage}=hazardSummary(r,now,72);
+ const act=coverage.filter(hazard=>hazard.windows.length).length;
+ const full=coverage.every(hazard=>hazard.known===72);
+ const headline=act?tr(o,act+' από 5 κριτήρια με ενδεικτικό παράθυρο','Screening windows for '+act+' of 5 hazards')
+  :full?tr(o,'Κανένα ενδεικτικό παράθυρο ακραίου φαινομένου','No flagged extreme-weather window')
+  :coverage.some(hazard=>hazard.known>0)?tr(o,'Καμία ένδειξη στις ώρες με δεδομένα','No flags in the hours with data')
+  :tr(o,'Ανεπαρκή δεδομένα για εκτίμηση','Insufficient data for screening');
+ const hero='<section class="xl-hero"><div class="xl-hero-copy"><p>'
+  +esc(tr(o,'ΠΑΡΑΚΟΛΟΥΘΗΣΗ · ΕΠΟΜΕΝΕΣ 72 ΩΡΕΣ','MONITORING · NEXT 72 HOURS'))+'</p><h3>'+esc(headline)
+  +'</h3><span>'+esc(tr(o,'Ωριαία φίλτρα GFS για ','Hourly GFS screens for ')+o.city
+   +(full?'':tr(o,' · Μερική κάλυψη',' · Partial coverage')))+'</span></div>'
+  +xring(act/5,act?'#e5484d':full?'#2fa36b':'#6b7a90',act+'/5')+'</section>';
+ const cards='<div class="xl-cards">'+coverage.map(({id,key,known,windows})=>{
+  const on=windows.reduce((sum,window)=>sum+window.hours,0),first=windows[0],c=HZ[id];
+  const status=first?tr(o,'Πρώτο παράθυρο · ','First window · ')+local(first.start,o)
+   :known===72?tr(o,'Δεν εντοπίστηκε παράθυρο','No flagged window')
+   :tr(o,'Ελλιπής κάλυψη','Incomplete coverage');
+  return '<button type="button" class="xl-card'+(on?' hot':'')+'" data-ml-jump="'+id+'" style="--c:'+c+'">'
+   +'<header><span class="xl-ico">'+ICON[id]+'</span><b>'+esc(title(o,id))+'</b><em>↗</em></header>'
+   +'<div class="xl-card-main"><strong>'+(known?on:'—')+'<small>/'+known+'h</small></strong>'
+   +xring(known?on/known:0,c,known?Math.round(on/known*100)+'%':'—')+'</div>'
+   +xstrip(slots,key,o,c)+'<small>'+esc(status)+'</small></button>';
+ }).join('')+'</div>';
+ const tl=panel(tr(o,'Παράθυρα κινδύνου','Hazard windows'),
+  '<div class="xl-ranges" role="group" aria-label="'+esc(tr(o,'Διάστημα πρόγνωσης','Forecast period'))+'">'
+  +[['0:72','72 h'],['0:24','0–24 h'],['24:24','24–48 h'],['48:24','48–72 h']].map(([value,label])=>
+   '<button type="button" data-xl-range="'+value+'">'+label+'</button>').join('')
+  +'</div><div class="xl-timeline-output" data-xl-timeline></div>');
  const charts='<div class="mo-analytics xl-grid">'+panel(tr(o,'CAPE · αστάθεια','CAPE · instability'),xchart(r,[{key:'cape',label:'CAPE',color:HZ.hail}],o,'J/kg',{thr:1000}))+panel(tr(o,'Ριπές ανέμου','Wind gusts'),xchart(r,[{key:'gust',label:'Gusts',color:HZ.cyclone}],o,'km/h',{thr:60}))+panel(tr(o,'Υετός 6 ωρών','6-hour rain'),xchart(r,[{key:'r6',label:'6h',color:HZ.flood}],o,'mm',{thr:60}))+panel(tr(o,'Πίεση στάθμης θάλασσας','Sea-level pressure'),xchart(r,[{key:'pressure',label:'MSLP',color:HZ.overview}],o,'hPa',{tight:true}))+'</div>';
- host.innerHTML=hero+metrics([[tr(o,'Μέγιστος CAPE','Peak CAPE'),fmt(max(r.map(x=>x.cape)),0)+' J/kg','72h'],[tr(o,'Μέγιστες ριπές','Peak gusts'),fmt(max(r.map(x=>x.gust)),0)+' km/h','72h'],[tr(o,'Μέγιστος υετός 6h','Peak 6h rain'),fmt(max(r.map(x=>x.r6)))+' mm','72h'],[tr(o,'Ελάχιστη πίεση','Min pressure'),fmt(min(r.map(x=>x.pressure)))+' hPa','72h']])+cards+tl+charts+panel(tr(o,'Παρατηρήσεις και επίσημες πηγές','Observations and official sources'),'<div class="ml-links">'+go('radar',tr(o,'Πραγματικό ραντάρ','Observed radar'))+go('phen','Meteoalarm')+link('https://www.lightningmaps.org/','LightningMaps')+link('https://www.eumetsat.int/real-time-imagery/earth-view','EUMETSAT')+link('https://forest-fire.emergency.copernicus.eu/apps/effis.csv/','EFFIS / FWI')+'</div>'+note(tr(o,'Ο χάρτης ραντάρ ανοίγει στην υπάρχουσα ενότητα MONO. Τα εξωτερικά παρατηρητήρια ανοίγουν στην πηγή τους.','Radar opens the existing MONO radar; external observatories open at their source.')));host.querySelectorAll('[data-ml-jump]').forEach(b=>b.onclick=()=>choose(b.dataset.mlJump));}
+ host.innerHTML=hero+tl+metrics([
+  peakMetric(r,o,tr(o,'Μέγιστος CAPE','Peak CAPE'),'cape','J/kg',0),
+  peakMetric(r,o,tr(o,'Μέγιστες ριπές','Peak gusts'),'gust','km/h',0),
+  peakMetric(r,o,tr(o,'Μέγιστος υετός 6h','Peak 6h rain'),'r6','mm'),
+  peakMetric(r,o,tr(o,'Ελάχιστη πίεση','Min pressure'),'pressure','hPa',1,true)
+ ])+cards+charts+panel(tr(o,'Παρατηρήσεις και επίσημες πηγές','Observations and official sources'),'<div class="ml-links">'+go('radar',tr(o,'Πραγματικό ραντάρ','Observed radar'))+go('phen','Meteoalarm')+link('https://www.lightningmaps.org/','LightningMaps')+link('https://www.eumetsat.int/real-time-imagery/earth-view','EUMETSAT')+link('https://forest-fire.emergency.copernicus.eu/apps/effis.csv/','EFFIS / FWI')+'</div>'+note(tr(o,'Ο χάρτης ραντάρ ανοίγει στην υπάρχουσα ενότητα MONO. Τα εξωτερικά παρατηρητήρια ανοίγουν στην πηγή τους.','Radar opens the existing MONO radar; external observatories open at their source.')));mountTimeline(host,r,o,now);host.querySelectorAll('[data-ml-jump]').forEach(b=>b.onclick=()=>choose(b.dataset.mlJump));}
 const HZ={overview:'#4f6bed',tornado:'#e5484d',hail:'#8b5cf6',flood:'#2f80ed',fire:'#f08a24',lightning:'#e0a800',dust:'#c28b4a',cyclone:'#14a39a',radar:'#2f80ed'};
 const ICON={tornado:'🌪',hail:'🧊',flood:'🌊',fire:'🔥',lightning:'⚡',cyclone:'🌀',dust:'🏜',radar:'📡'};
 let xid=0;
 function xring(p,color,txt){const R=26,C=2*Math.PI*R;return '<svg class="xl-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" class="bg"/><circle cx="32" cy="32" r="26" stroke="'+color+'" stroke-dasharray="'+(C*Math.max(0,Math.min(1,p))).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 32 32)"/><text x="32" y="36" text-anchor="middle">'+esc(txt)+'</text></svg>';}
-function xstrip(rows,key,o,color){return '<div class="xl-strip" style="--c:'+color+'" role="img" aria-label="'+esc(tr(o,'Ωριαία κατάσταση 72 ωρών','72-hour hourly status'))+'">'+rows.map(r=>'<i class="'+(r[key]===null?'na':r[key]?'on':'')+'" title="'+esc(local(r.t,o)+(r[key]===null?' · —':r[key]?' · ●':''))+'"></i>').join('')+'</div>';}
+function xstrip(rows,key,o,color){
+ return '<div class="xl-strip" style="--c:'+color+'" role="img" aria-label="'
+  +esc(tr(o,'Ωριαία εξέλιξη','Hourly timeline'))+'">'+rows.map(r=>{
+   const state=r[key]===true?'on':r[key]===false?'':'na';
+   return '<i class="'+state+'" title="'+esc(local(r.t,o)+(state==='na'?' · —':state==='on'?' · ●':''))+'"></i>';
+  }).join('')+'</div>';
+}
 function xdays(rows,o){const idx=[0,12,24,36,48,60].filter(i=>rows[i]);return '<div class="xl-days">'+idx.map(i=>'<span style="left:'+(i/Math.max(1,rows.length)*100).toFixed(2)+'%">'+esc(local(rows[i].t,o))+'</span>').join('')+'</div>';}
 function xchart(rows,series,o,unit,opt={}){
  const W=760,Ht=250,l=46,r=14,t=24,b=30,n=rows.length,vals=series.flatMap(s=>rows.map(x=>x[s.key])).filter(fin);
