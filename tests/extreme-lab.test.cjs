@@ -9,11 +9,11 @@ const gfs = {hourly:{time:[sampleTime/1000,(sampleTime+14400000)/1000],temperatu
 const json = (body,status=200,headers={}) => new Response(JSON.stringify(body),{status,headers});
 const params = {latitude:'40.64',longitude:'22.94'};
 
-test('a throttled proxy falls back to the same GFS query and coalesces refreshes',async()=>{
+test('the cached API is the only GFS request and coalesces refreshes',async()=>{
  const urls=[];
  const load=L.createForecastLoader(params,null,async url=>{
   urls.push(url);
-  return url.startsWith('/')?json({},429):json(gfs);
+  return json(gfs);
  },()=>sampleTime);
  const pending=load();
  assert.equal(load(true),pending);
@@ -21,8 +21,7 @@ test('a throttled proxy falls back to the same GFS query and coalesces refreshes
  assert.equal(result.stale,false);
  assert.equal(result.rows[0].temp,8);
  assert.deepEqual(urls,[
-  '/proxy/mono-forecast?latitude=40.64&longitude=22.94',
-  'https://api.open-meteo.com/v1/forecast?latitude=40.64&longitude=22.94'
+  '/api/atmosphere?mode=extreme&lat=40.64&lon=22.94'
  ]);
 });
 
@@ -35,10 +34,10 @@ test('a failed refresh uses recent saved data and honours the cooldown and expir
  time+=11*60000;
  assert.equal((await reopened()).stale,true);
  assert.equal((await reopened(true)).at,sampleTime);
- assert.equal(calls,2);
- time+=3*3600000;
+ assert.equal(calls,1);
+ time+=6*3600000;
  await assert.rejects(reopened(),{status:429});
- assert.equal(calls,4);
+ assert.equal(calls,2);
 });
 
 test('hazard windows split at missing or negative hours and include only the selected range',()=>{
