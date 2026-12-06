@@ -14,6 +14,11 @@ import { readFile, writeFile, mkdir, appendFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
+// Telegram notifications are disabled at the owner's request.
+// Stop before loading state, credentials, weather data or calling Telegram.
+console.log('MONO Telegram alerts disabled.');
+process.exit(0);
+
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const CFG = JSON.parse(await readFile(path.join(DIR, 'config.json'), 'utf8'));
 const STATE_DIR = path.join(DIR, '.state'), STATE_FILE = path.join(STATE_DIR, 'state.json');
